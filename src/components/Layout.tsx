@@ -3,6 +3,7 @@ import { brand } from '../config/brand';
 import { useAuth } from '../features/auth/AuthContext';
 import { useCart } from '../features/cart/CartContext';
 import { LineIcon, WhatsAppIcon } from './LineIcon';
+import { PullToRefresh } from './PullToRefresh';
 
 export function Layout() {
   const { itemCount } = useCart();
@@ -10,6 +11,7 @@ export function Layout() {
   const navigate = useNavigate();
   return (
     <div className="app-shell">
+      <PullToRefresh />
       <header className="site-header">
         {/* HashRouter: "#conteudo" mudaria a rota, então o atalho só move o foco. */}
         <a
@@ -24,10 +26,9 @@ export function Layout() {
         </a>
         <div className="container">
           <Link to="/" className="brand-link" aria-label={`${brand.name} — início`}>
-            {brand.logoSrc ? <img src={brand.logoSrc} alt={brand.storeName} width={104} height={102} /> : brand.name}
+            {brand.logoSrc ? <img src={brand.logoSrc} alt={brand.storeName} width={124} height={122} /> : brand.name}
           </Link>
           <nav className="site-nav" aria-label="Principal">
-            <NavLink to="/cardapio">Cardápio</NavLink>
             <NavLink to="/carrinho" className="cart-pill" aria-label={`Carrinho, ${itemCount} ${itemCount === 1 ? 'item' : 'itens'}`}>
               <LineIcon name="cart" size={22} />
               <span className="count" aria-hidden="true">

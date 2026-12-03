@@ -3,8 +3,10 @@ import { brand } from '../config/brand';
 import { LineIcon, WhatsAppIcon, type LineIconName } from '../components/LineIcon';
 import { PromoBanner } from '../components/PromoBanner';
 import { SetupNotice } from '../components/SetupNotice';
-import { fetchMenu, fetchSiteImages } from '../features/catalog/catalogApi';
+import { useAuth } from '../features/auth/AuthContext';
+import { fetchBestSellers, fetchMenu, fetchSiteImages, type Menu, type SiteImage } from '../features/catalog/catalogApi';
 import { groupMenu } from '../features/catalog/catalogLogic';
+import { ProductCard } from '../features/catalog/ProductCard';
 import { useAsync } from '../lib/useAsync';
 
 /** Contorno de selo com pontas (estrela de 28 pontas), em coordenadas 0–100. */
@@ -31,10 +33,8 @@ function Seal() {
 }
 
 /** Categorias com foto redonda e o nome embaixo. Sem foto própria, usa a de um produto. */
-function HomeCategories() {
-  const menu = useAsync(fetchMenu, []);
-  if (menu.status !== 'success') return null;
-  const sections = groupMenu(menu.data.categories, menu.data.products);
+function HomeCategories({ menu }: { menu: Menu }) {
+  const sections = groupMenu(menu.categories, menu.products);
   if (sections.length === 0) return null;
   return (
     <section className="home-categories" aria-labelledby="categorias">
@@ -59,6 +59,56 @@ function HomeCategories() {
         })}
       </ul>
     </section>
+  );
+}
+
+/** Mais pedidos: o ranking vem do banco (vendas reais); aqui só mostramos. */
+function BestSellers({ menu }: { menu: Menu }) {
+  const res = useAsync(() => fetchBestSellers(menu.products, 3), [menu]);
+  if (res.status !== 'success' || res.data.length === 0) return null;
+  return (
+    <section className="home-best" aria-labelledby="mais-pedidos">
+      <h2 id="mais-pedidos">
+        Mais pedidos <span className="script-accent">da Tati</span>
+      </h2>
+      <div className="product-grid">
+        {res.data.map((p) => (
+          <ProductCard key={p.id} product={p} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Chamada para a página do espaço de eventos. */
+function EventTeaser({ cover }: { cover: SiteImage | null }) {
+  return (
+    <Link to="/eventos" className="event-teaser" aria-labelledby="eventos-titulo">
+      {cover ? (
+        <img src={cover.url} alt="" loading="lazy" />
+      ) : (
+        <span className="event-teaser-placeholder" aria-hidden="true">
+          {brand.logoSrc && <img src={brand.logoSrc} alt="" />}
+        </span>
+      )}
+      <span className="event-teaser-body">
+        <span className="overline">Para a sua festa</span>
+        <strong id="eventos-titulo" className="event-teaser-title">
+          {brand.events.title}
+        </strong>
+        <span className="event-teaser-cta">Conhecer o espaço e a agenda →</span>
+      </span>
+    </Link>
+  );
+}
+
+/** Só para quem está logado no painel: mostra onde o banner vai aparecer. */
+function BannerPlaceholder() {
+  return (
+    <Link to="/admin/imagens" className="promo promo-empty">
+      <strong>Banner de promoções</strong>
+      <span>Até 6 imagens, passando a cada 10 segundos. Só você vê este aviso: cadastre em Painel → Imagens.</span>
+    </Link>
   );
 }
 
@@ -89,6 +139,9 @@ function QuickInfo() {
 
 export function HomePage() {
   const site = useAsync(fetchSiteImages, []);
+  const menu = useAsync(fetchMenu, []);
+  const { isAdmin } = useAuth();
+  const banners = site.status === 'success' ? site.data.banners : [];
   const hero =
     site.status === 'success' && site.data.hero
       ? { src: site.data.hero.url, alt: site.data.hero.alt || brand.heroImageAlt }
@@ -116,9 +169,14 @@ export function HomePage() {
         </div>
       </section>
 
-      {site.status === 'success' && <PromoBanner banners={site.data.banners} />}
+      {site.status === 'success' && banners.length > 0 && <PromoBanner banners={banners} />}
+      {site.status === 'success' && banners.length === 0 && isAdmin && <BannerPlaceholder />}
 
-      <HomeCategories />
+      {menu.status === 'success' && <HomeCategories menu={menu.data} />}
+
+      {menu.status === 'success' && <BestSellers menu={menu.data} />}
+
+      <EventTeaser cover={site.status === 'success' ? site.data.eventCover : null} />
 
       <QuickInfo />
 

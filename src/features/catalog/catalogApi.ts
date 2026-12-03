@@ -56,8 +56,13 @@ export interface SiteImage {
 }
 
 /** Capa e banners de promoção cadastrados no painel. Sem Supabase ou sem cadastro: vazio. */
-export async function fetchSiteImages(): Promise<{ hero: SiteImage | null; banners: SiteImage[] }> {
-  if (!supabase) return { hero: null, banners: [] };
+export async function fetchSiteImages(): Promise<{
+  hero: SiteImage | null;
+  banners: SiteImage[];
+  eventCover: SiteImage | null;
+  eventPhotos: SiteImage[];
+}> {
+  if (!supabase) return { hero: null, banners: [], eventCover: null, eventPhotos: [] };
   const { data, error } = await supabase
     .from('site_images')
     .select('id, kind, storage_path, alt_text, link_path, sort_order')
@@ -72,5 +77,50 @@ export async function fetchSiteImages(): Promise<{ hero: SiteImage | null; banne
     link: r.link_path,
   });
   const hero = rows.find((r) => r.kind === 'hero');
-  return { hero: hero ? map(hero) : null, banners: rows.filter((r) => r.kind === 'banner').slice(0, 6).map(map) };
+  const cover = rows.find((r) => r.kind === 'event_cover');
+  return {
+    hero: hero ? map(hero) : null,
+    banners: rows.filter((r) => r.kind === 'banner').slice(0, 6).map(map),
+    eventCover: cover ? map(cover) : null,
+    eventPhotos: rows.filter((r) => r.kind === 'event_photo').map(map),
+  };
+}
+
+/**
+ * "Mais pedidos da Tati": o banco calcula (vendas dos últimos 90 dias e, sem
+ * vendas suficientes, os primeiros do cardápio). Aqui só cruzamos com o cardápio.
+ */
+export async function fetchBestSellers(products: Product[], limit = 3): Promise<Product[]> {
+  if (!supabase) return [];
+  const { data, error } = await supabase.rpc('best_sellers', { p_limit: limit });
+  if (error) throw error;
+  const byId = new Map(products.map((p) => [p.id, p]));
+  return ((data ?? []) as { product_id: string }[]).map((r) => byId.get(r.product_id)).filter((p): p is Product => Boolean(p));
+}
+
+export interface EventDate {
+  id: string;
+  date: string;
+  status: 'reserved' | 'available';
+  note: string;
+}
+
+/** Texto de apresentação e próximas datas do espaço para eventos. */
+export async function fetchEventInfo(): Promise<{ description: string; dates: EventDate[] }> {
+  if (!supabase) return { description: '', dates: [] };
+  const [t, d] = await Promise.all([
+    supabase.from('site_texts').select('body').eq('key', 'event_description').maybeSingle(),
+    supabase.from('event_dates').select('id, event_date, status, note').order('event_date').limit(60),
+  ]);
+  if (t.error) throw t.error;
+  if (d.error) throw d.error;
+  return {
+    description: (t.data as { body: string } | null)?.body ?? '',
+    dates: ((d.data ?? []) as { id: string; event_date: string; status: EventDate['status']; note: string }[]).map((r) => ({
+      id: r.id,
+      date: r.event_date,
+      status: r.status,
+      note: r.note,
+    })),
+  };
 }

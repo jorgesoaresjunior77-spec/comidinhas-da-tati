@@ -3,14 +3,14 @@ import { LoadError, Loading } from '../../components/LoadError';
 import { brand } from '../../config/brand';
 import {
   MAX_BANNERS,
-  addBanner,
+  addSiteImage,
   deleteSiteImage,
   imageUrl,
   listCategories,
   listSiteImages,
   removeCategoryImage,
   setCategoryImage,
-  setHeroImage,
+  setSingleImage,
   updateSiteImage,
   type AdminCategory,
   type AdminSiteImage,
@@ -69,7 +69,7 @@ export function AdminImagesPage() {
 
 type Act = (fn: () => Promise<void>, ok: string) => Promise<void>;
 
-function FileButton({
+export function FileButton({
   label,
   busy,
   onFile,
@@ -115,7 +115,7 @@ function HeroSection({ hero, busy, act }: { hero: AdminSiteImage | null; busy: b
         <FileButton
           label={hero ? 'Trocar foto da capa' : 'Enviar foto da capa'}
           busy={busy}
-          onFile={(f) => void act(() => setHeroImage(f, alt, hero), 'Foto da capa atualizada.')}
+          onFile={(f) => void act(() => setSingleImage('hero', f, alt, hero), 'Foto da capa atualizada.')}
         />
         {hero && (
           <>
@@ -272,7 +272,7 @@ function BannerSection({
             busy={busy}
             onFile={(f) =>
               void act(async () => {
-                await addBanner(f, alt, link || null, banners.length);
+                await addSiteImage('banner', f, alt, link || null, banners.length);
                 setAlt('');
               }, 'Banner adicionado.')
             }

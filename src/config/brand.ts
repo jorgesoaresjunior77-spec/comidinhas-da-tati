@@ -14,6 +14,13 @@ export const brand = {
   overline: 'Caseiro · Prático · Delicioso',
   /** Horários de retirada mostrados na página inicial. Mantenha igual à Agenda do painel. */
   pickupHoursText: '9h às 11h30 e 14h às 18h30',
+  /** Espaço para eventos: texto usado enquanto a Tati não escreve o dela no painel. */
+  events: {
+    title: 'Espaço para eventos',
+    defaultDescription:
+      'A Tati também tem um espaço para aniversários, confraternizações e encontros, com a comida dela. Veja as fotos e as datas livres, e fale com a gente pelo WhatsApp para reservar.',
+    whatsappMessage: 'Olá! Vi o site e quero saber sobre o espaço para eventos.',
+  },
   tagline: 'Para você que aprecia uma boa refeição mas não tem tempo para fazer, temos a solução perfeita!',
   contact: {
     whatsappDisplay: '(51) 99979-8142',

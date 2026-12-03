@@ -521,3 +521,50 @@ describe('imagens do app', () => {
     await expect(add('banner', 'https://golpe.example')).rejects.toThrow(/check constraint/)
   })
 })
+
+describe('mais pedidos', () => {
+  it('ranking só com produtos à venda, mais vendidos primeiro, sem expor quantidades', async () => {
+    const r = await anon(() =>
+      db.query<{ product_id: string; has_sales: boolean }>('select * from public.best_sellers(3)'),
+    )
+    expect(r.rows.length).toBeLessThanOrEqual(3)
+    expect(Object.keys(r.rows[0]!)).toEqual(['product_id', 'has_sales'])
+    const ids = r.rows.map((x) => x.product_id)
+    expect(ids).not.toContain(pInativo)
+    expect(ids).not.toContain(pOculto)
+    // Os testes anteriores venderam bolo e torta: os dois vêm antes de qualquer produto sem venda.
+    expect(r.rows[0]!.has_sales).toBe(true)
+    expect(ids.slice(0, 2).sort()).toEqual([pBolo, pTorta].sort())
+  })
+})
+
+describe('espaço para eventos', () => {
+  it('agenda pública mostra só datas futuras; só admin edita agenda e textos', async () => {
+    await admin(() =>
+      db.query(`insert into public.event_dates (event_date, status, note) values
+        (current_date - 10, 'reserved', 'passada'), (current_date + 10, 'available', 'futura')`),
+    )
+    const pub = await anon(() => db.query<{ note: string }>('select note from public.event_dates'))
+    expect(pub.rows.map((x) => x.note)).toEqual(['futura'])
+    await expect(
+      anon(() => db.query(`insert into public.event_dates (event_date, status) values (current_date, 'reserved')`)),
+    ).rejects.toThrow(/permission denied/)
+    await admin(() => db.query(`insert into public.site_texts (key, body) values ('event_description', 'Olá')`))
+    await expect(
+      as('authenticated', USER, () => db.query(`update public.site_texts set body = 'x' returning key`)),
+    ).resolves.toHaveProperty('rows', [])
+    const t = await anon(() => one<{ body: string }>(`select body from public.site_texts`))
+    expect(t.body).toBe('Olá')
+  })
+
+  it('uma capa do espaço e até 20 fotos na galeria', async () => {
+    const add = (kind: string) =>
+      admin(() =>
+        db.query(`insert into public.site_images (kind, storage_path) values ($1, $2)`, [kind, `site/${crypto.randomUUID()}.jpg`]),
+      )
+    await add('event_cover')
+    await expect(add('event_cover')).rejects.toThrow(/duplicate key/)
+    for (let i = 0; i < 20; i++) await add('event_photo')
+    await expect(add('event_photo')).rejects.toThrow('EVENT_PHOTO_LIMIT')
+  })
+})

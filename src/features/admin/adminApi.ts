@@ -339,7 +339,7 @@ export async function makeCover(product: AdminProduct, img: AdminProductImage): 
 // ---------- Imagens do app (capa, banners, categorias) ----------
 export interface AdminSiteImage {
   id: string;
-  kind: 'hero' | 'banner';
+  kind: 'hero' | 'banner' | 'event_cover' | 'event_photo';
   storage_path: string;
   alt_text: string;
   link_path: string | null;
@@ -347,6 +347,7 @@ export interface AdminSiteImage {
 }
 
 export const MAX_BANNERS = 6;
+export const MAX_EVENT_PHOTOS = 20;
 
 export const listSiteImages = async () =>
   run(db().from('site_images').select('id, kind, storage_path, alt_text, link_path, sort_order').order('sort_order').order('created_at')) as Promise<
@@ -371,14 +372,19 @@ const removeFile = async (path: string | null | undefined) => {
   if (path) await db().storage.from(PRODUCT_IMAGES_BUCKET).remove([path]);
 };
 
-/** Troca a foto da capa (a anterior é apagada depois que a nova está salva). */
-export async function setHeroImage(file: File, alt: string, current: AdminSiteImage | null): Promise<void> {
+/** Troca a foto única de um tipo (capa do site ou do espaço); a anterior é apagada depois que a nova está salva. */
+export async function setSingleImage(
+  kind: 'hero' | 'event_cover',
+  file: File,
+  alt: string,
+  current: AdminSiteImage | null,
+): Promise<void> {
   const path = await uploadSiteFile(file, 1800);
   try {
     if (current) {
       await run(db().from('site_images').update({ storage_path: path, alt_text: alt.trim().slice(0, 200) }).eq('id', current.id));
     } else {
-      await run(db().from('site_images').insert({ kind: 'hero', storage_path: path, alt_text: alt.trim().slice(0, 200) }));
+      await run(db().from('site_images').insert({ kind, storage_path: path, alt_text: alt.trim().slice(0, 200) }));
     }
   } catch (err) {
     await removeFile(path);
@@ -387,11 +393,17 @@ export async function setHeroImage(file: File, alt: string, current: AdminSiteIm
   await removeFile(current?.storage_path);
 }
 
-export async function addBanner(file: File, alt: string, link: string | null, sortOrder: number): Promise<void> {
+export async function addSiteImage(
+  kind: 'banner' | 'event_photo',
+  file: File,
+  alt: string,
+  link: string | null,
+  sortOrder: number,
+): Promise<void> {
   const path = await uploadSiteFile(file, 1800);
   const ins = await db()
     .from('site_images')
-    .insert({ kind: 'banner', storage_path: path, alt_text: alt.trim().slice(0, 200), link_path: link, sort_order: sortOrder });
+    .insert({ kind, storage_path: path, alt_text: alt.trim().slice(0, 200), link_path: link, sort_order: sortOrder });
   if (ins.error) {
     await removeFile(path);
     throw ins.error;
@@ -421,6 +433,29 @@ export async function removeCategoryImage(cat: AdminCategory): Promise<void> {
   await run(db().from('categories').update({ image_path: null }).eq('id', cat.id));
   await removeFile(cat.image_path);
 }
+
+// ---------- Espaço para eventos ----------
+export interface AdminEventDate {
+  id: string;
+  event_date: string;
+  status: 'reserved' | 'available';
+  note: string;
+}
+
+export async function getEventDescription(): Promise<string> {
+  const r = await run(db().from('site_texts').select('body').eq('key', 'event_description').maybeSingle());
+  return (r as { body: string } | null)?.body ?? '';
+}
+
+export const saveEventDescription = async (body: string) =>
+  void (await run(db().from('site_texts').upsert({ key: 'event_description', body: body.trim().slice(0, 2000) })));
+
+export const listEventDates = async () =>
+  run(db().from('event_dates').select('id, event_date, status, note').order('event_date')) as Promise<AdminEventDate[]>;
+
+export const addEventDate = async (d: Omit<AdminEventDate, 'id'>) => void (await run(db().from('event_dates').insert(d)));
+
+export const deleteEventDate = async (id: string) => void (await run(db().from('event_dates').delete().eq('id', id)));
 
 // ---------- Agenda e configurações ----------
 export interface PickupWindow {

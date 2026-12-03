@@ -11,6 +11,7 @@ import { OrderStatusPage } from './pages/OrderStatusPage';
 import { AdminLoginPage } from './pages/admin/AdminLoginPage';
 import { RequireAdmin } from './features/auth/RequireAdmin';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { EventsPage } from './pages/EventsPage';
 
 // O painel é carregado sob demanda: clientes não baixam esse código.
 const named = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) =>
@@ -24,6 +25,7 @@ const AdminMenuPage = named(() => import('./pages/admin/AdminMenuPage'), 'AdminM
 const AdminProductEditPage = named(() => import('./pages/admin/AdminProductEditPage'), 'AdminProductEditPage');
 const AdminAgendaPage = named(() => import('./pages/admin/AdminAgendaPage'), 'AdminAgendaPage');
 const AdminImagesPage = named(() => import('./pages/admin/AdminImagesPage'), 'AdminImagesPage');
+const AdminEventsPage = named(() => import('./pages/admin/AdminEventsPage'), 'AdminEventsPage');
 const AdminPixPage = named(() => import('./pages/admin/AdminPixPage'), 'AdminPixPage');
 
 export function App() {
@@ -32,6 +34,7 @@ export function App() {
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
         <Route path="cardapio" element={<MenuPage />} />
+        <Route path="eventos" element={<EventsPage />} />
         <Route path="produto/:productId" element={<ProductPage />} />
         <Route path="carrinho" element={<CartPage />} />
         <Route path="finalizar" element={<CheckoutPage />} />
@@ -53,6 +56,7 @@ export function App() {
             <Route path="cardapio/:productId" element={<AdminProductEditPage />} />
             <Route path="agenda" element={<AdminAgendaPage />} />
             <Route path="imagens" element={<AdminImagesPage />} />
+            <Route path="eventos" element={<AdminEventsPage />} />
             <Route path="pix" element={<AdminPixPage />} />
           </Route>
         </Route>

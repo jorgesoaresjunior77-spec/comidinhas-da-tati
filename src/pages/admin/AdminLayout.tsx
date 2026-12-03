@@ -20,6 +20,7 @@ export function AdminLayout() {
           <NavLink to="/admin/cardapio">Cardápio</NavLink>
           <NavLink to="/admin/agenda">Agenda</NavLink>
           <NavLink to="/admin/imagens">Imagens</NavLink>
+          <NavLink to="/admin/eventos">Eventos</NavLink>
           <NavLink to="/admin/pix">Pix</NavLink>
         </nav>
         <div className="admin-user">
