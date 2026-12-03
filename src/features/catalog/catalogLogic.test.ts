@@ -70,9 +70,9 @@ describe('availability', () => {
 
 describe('groupMenu', () => {
   const cats: Category[] = [
-    { id: 'c2', name: 'Doces', sortOrder: 1, isVisible: true },
-    { id: 'c1', name: 'Salgados', sortOrder: 0, isVisible: true },
-    { id: 'c3', name: 'Vazia', sortOrder: 2, isVisible: true },
+    { id: 'c2', name: 'Doces', sortOrder: 1, isVisible: true, imageUrl: null },
+    { id: 'c1', name: 'Salgados', sortOrder: 0, isVisible: true, imageUrl: null },
+    { id: 'c3', name: 'Vazia', sortOrder: 2, isVisible: true, imageUrl: null },
   ];
 
   it('segue a ordem do painel e esconde categorias sem produtos', () => {

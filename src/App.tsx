@@ -23,6 +23,7 @@ const AdminOrderDetailPage = named(() => import('./pages/admin/AdminOrderDetailP
 const AdminMenuPage = named(() => import('./pages/admin/AdminMenuPage'), 'AdminMenuPage');
 const AdminProductEditPage = named(() => import('./pages/admin/AdminProductEditPage'), 'AdminProductEditPage');
 const AdminAgendaPage = named(() => import('./pages/admin/AdminAgendaPage'), 'AdminAgendaPage');
+const AdminImagesPage = named(() => import('./pages/admin/AdminImagesPage'), 'AdminImagesPage');
 const AdminPixPage = named(() => import('./pages/admin/AdminPixPage'), 'AdminPixPage');
 
 export function App() {
@@ -51,6 +52,7 @@ export function App() {
             <Route path="cardapio/novo" element={<AdminProductEditPage />} />
             <Route path="cardapio/:productId" element={<AdminProductEditPage />} />
             <Route path="agenda" element={<AdminAgendaPage />} />
+            <Route path="imagens" element={<AdminImagesPage />} />
             <Route path="pix" element={<AdminPixPage />} />
           </Route>
         </Route>

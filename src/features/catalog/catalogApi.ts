@@ -20,13 +20,13 @@ export interface Menu {
 export async function fetchMenu(): Promise<Menu> {
   if (!supabase) return { categories: [], products: [] };
   const [cats, prods] = await Promise.all([
-    supabase.from('categories').select('id, name, sort_order, is_visible'),
+    supabase.from('categories').select('id, name, sort_order, is_visible, image_path'),
     supabase.from('products').select(PRODUCT_COLUMNS),
   ]);
   if (cats.error) throw cats.error;
   if (prods.error) throw prods.error;
   return {
-    categories: (cats.data as DbCategory[]).filter((c) => c.is_visible).map(mapCategory),
+    categories: (cats.data as DbCategory[]).filter((c) => c.is_visible).map((c) => mapCategory(c, publicUrl)),
     products: (prods.data as DbProduct[]).filter((p) => p.is_active).map((p) => mapProduct(p, publicUrl)),
   };
 }
@@ -44,5 +44,33 @@ export async function fetchProduct(id: string): Promise<{ product: Product; cate
   // products → categories é muitos-para-um: o PostgREST devolve um objeto.
   const row = data as unknown as DbProduct & { categories: DbCategory | null };
   if (!row.is_active || !row.categories?.is_visible) return null;
-  return { product: mapProduct(row, publicUrl), category: mapCategory(row.categories) };
+  return { product: mapProduct(row, publicUrl), category: mapCategory(row.categories, publicUrl) };
+}
+
+export interface SiteImage {
+  id: string;
+  url: string;
+  alt: string;
+  /** Link interno (ex.: /cardapio); null = só imagem. */
+  link: string | null;
+}
+
+/** Capa e banners de promoção cadastrados no painel. Sem Supabase ou sem cadastro: vazio. */
+export async function fetchSiteImages(): Promise<{ hero: SiteImage | null; banners: SiteImage[] }> {
+  if (!supabase) return { hero: null, banners: [] };
+  const { data, error } = await supabase
+    .from('site_images')
+    .select('id, kind, storage_path, alt_text, link_path, sort_order')
+    .order('sort_order')
+    .order('created_at');
+  if (error) throw error;
+  const rows = (data ?? []) as { id: string; kind: string; storage_path: string; alt_text: string; link_path: string | null }[];
+  const map = (r: (typeof rows)[number]): SiteImage => ({
+    id: r.id,
+    url: publicUrl(r.storage_path),
+    alt: r.alt_text,
+    link: r.link_path,
+  });
+  const hero = rows.find((r) => r.kind === 'hero');
+  return { hero: hero ? map(hero) : null, banners: rows.filter((r) => r.kind === 'banner').slice(0, 6).map(map) };
 }

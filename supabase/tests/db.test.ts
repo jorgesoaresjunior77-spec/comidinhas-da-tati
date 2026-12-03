@@ -483,3 +483,41 @@ describe('comprovante do Pix', () => {
     await expect(upload(`${r.access_token}/${crypto.randomUUID()}.png`)).rejects.toThrow(/row-level security/)
   })
 })
+
+describe('imagens do app', () => {
+  const add = (kind: string, link: string | null = null) =>
+    admin(() =>
+      db.query(`insert into public.site_images (kind, storage_path, link_path) values ($1, $2, $3)`, [
+        kind,
+        `site/${crypto.randomUUID()}.jpg`,
+        link,
+      ]),
+    )
+
+  it('visitante lê, mas só admin cria, troca e remove', async () => {
+    await add('banner', '/cardapio')
+    const rows = await anon(() => db.query('select id from public.site_images'))
+    expect(rows.rows.length).toBeGreaterThan(0)
+    await expect(
+      anon(() => db.query(`insert into public.site_images (kind, storage_path) values ('banner', 'x.jpg')`)),
+    ).rejects.toThrow(/permission denied/)
+    await expect(
+      as('authenticated', USER, () =>
+        db.query(`insert into public.site_images (kind, storage_path) values ('banner', 'x.jpg')`),
+      ),
+    ).rejects.toThrow(/row-level security/)
+    await expect(anon(() => db.query(`update public.categories set image_path = 'x.jpg'`))).rejects.toThrow(
+      /permission denied/,
+    )
+  })
+
+  it('uma capa só, até 6 banners e link apenas interno', async () => {
+    await add('hero')
+    await expect(add('hero')).rejects.toThrow(/duplicate key/)
+    const { rows } = await db.query<{ n: number }>(`select count(*)::int as n from public.site_images where kind = 'banner'`)
+    for (let i = rows[0]!.n; i < 6; i++) await add('banner')
+    await expect(add('banner')).rejects.toThrow('BANNER_LIMIT')
+    await db.query(`delete from public.site_images where kind = 'banner'`)
+    await expect(add('banner', 'https://golpe.example')).rejects.toThrow(/check constraint/)
+  })
+})

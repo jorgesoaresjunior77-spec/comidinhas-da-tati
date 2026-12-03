@@ -24,6 +24,6 @@
   --radius-sm: 12px;
   --radius-md: 18px;
   --radius-lg: 26px;
-  --shadow-card: 0 2px 10px rgb(90 34 32 / 0.08);
+  --shadow-card: 0 1px 2px rgb(90 34 32 / 0.06), 0 8px 24px rgb(90 34 32 / 0.1);
   --content-max: 960px;
 }

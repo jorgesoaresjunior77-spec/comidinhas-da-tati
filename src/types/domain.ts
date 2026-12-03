@@ -10,6 +10,8 @@ export interface Category {
   name: string;
   sortOrder: number;
   isVisible: boolean;
+  /** Foto redonda da categoria na página inicial (null = sem foto própria). */
+  imageUrl: string | null;
 }
 
 export interface ProductImage {

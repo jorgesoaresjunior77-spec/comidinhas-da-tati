@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { EmptyState } from '../../components/EmptyState';
+import { WhatsAppIcon } from '../../components/LineIcon';
 import { LoadError, Loading } from '../../components/LoadError';
 import { getOrder, receiptUrl, setOrderStatus, setPaymentStatus, type AdminOrder } from '../../features/admin/adminApi';
 import { adminErrorMessage, orderActions, paymentActions } from '../../features/admin/adminLogic';
@@ -157,8 +158,8 @@ function OrderDetail({ order, reload }: { order: AdminOrder; reload: () => void 
           <strong>{order.customer_name}</strong>
           <br />
           <a href={`tel:+${waNumber}`}>{formatPhone(phone)}</a> ·{' '}
-          <a href={`https://wa.me/${waNumber}`} target="_blank" rel="noopener noreferrer">
-            Abrir no WhatsApp
+          <a href={`https://wa.me/${waNumber}`} target="_blank" rel="noopener noreferrer" className="wa-link">
+            <WhatsAppIcon size={18} /> Abrir no WhatsApp
           </a>
         </p>
         {order.customer_notes && (

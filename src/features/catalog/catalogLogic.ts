@@ -7,6 +7,7 @@ export interface DbCategory {
   name: string;
   sort_order: number;
   is_visible: boolean;
+  image_path?: string | null;
 }
 
 export interface DbProduct {
@@ -24,8 +25,14 @@ export interface DbProduct {
   product_images?: { storage_path: string; alt_text: string; sort_order: number }[] | null;
 }
 
-export function mapCategory(row: DbCategory): Category {
-  return { id: row.id, name: row.name, sortOrder: row.sort_order, isVisible: row.is_visible };
+export function mapCategory(row: DbCategory, publicUrl?: (path: string) => string): Category {
+  return {
+    id: row.id,
+    name: row.name,
+    sortOrder: row.sort_order,
+    isVisible: row.is_visible,
+    imageUrl: row.image_path && publicUrl ? publicUrl(row.image_path) : null,
+  };
 }
 
 export function mapProduct(row: DbProduct, publicUrl: (path: string) => string): Product {

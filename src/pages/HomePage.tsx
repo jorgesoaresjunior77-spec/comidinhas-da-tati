@@ -1,13 +1,36 @@
 import { Link } from 'react-router-dom';
 import { brand } from '../config/brand';
-import { LineIcon, type LineIconName } from '../components/LineIcon';
-import { PlaceholderImage } from '../components/PlaceholderImage';
+import { LineIcon, WhatsAppIcon, type LineIconName } from '../components/LineIcon';
+import { PromoBanner } from '../components/PromoBanner';
 import { SetupNotice } from '../components/SetupNotice';
-import { fetchMenu } from '../features/catalog/catalogApi';
+import { fetchMenu, fetchSiteImages } from '../features/catalog/catalogApi';
 import { groupMenu } from '../features/catalog/catalogLogic';
 import { useAsync } from '../lib/useAsync';
 
-/** Atalhos para as categorias com produtos. Sem dados, a seção não aparece. */
+/** Contorno de selo com pontas (estrela de 28 pontas), em coordenadas 0–100. */
+const SEAL_POINTS = Array.from({ length: 56 }, (_, i) => {
+  const r = i % 2 === 0 ? 50 : 45;
+  const a = (Math.PI * i) / 28 - Math.PI / 2;
+  return `${(50 + r * Math.cos(a)).toFixed(2)},${(50 + r * Math.sin(a)).toFixed(2)}`;
+}).join(' ');
+
+function Seal() {
+  return (
+    <span className="seal" aria-hidden="true">
+      <svg viewBox="0 0 100 100" className="seal-shape">
+        <polygon points={SEAL_POINTS} />
+        <circle cx="50" cy="50" r="38" />
+      </svg>
+      <span className="seal-text">
+        <span className="seal-small">Feito</span>
+        <span className="seal-script">com amor</span>
+        <span className="seal-heart">♥</span>
+      </span>
+    </span>
+  );
+}
+
+/** Categorias com foto redonda e o nome embaixo. Sem foto própria, usa a de um produto. */
 function HomeCategories() {
   const menu = useAsync(fetchMenu, []);
   if (menu.status !== 'success') return null;
@@ -16,14 +39,25 @@ function HomeCategories() {
   return (
     <section className="home-categories" aria-labelledby="categorias">
       <h2 id="categorias">Categorias</h2>
-      <nav className="chips" aria-label="Categorias do cardápio">
-        {sections.map((s) => (
-          <Link key={s.category.id} to={`/cardapio?categoria=${s.category.id}`} className="chip">
-            {s.category.name}
-            <span className="chip-count">{s.products.length}</span>
-          </Link>
-        ))}
-      </nav>
+      <ul className="category-row">
+        {sections.map((s) => {
+          const img = s.category.imageUrl ?? s.products.find((p) => p.images[0])?.images[0]?.url ?? null;
+          return (
+            <li key={s.category.id}>
+              <Link to={`/cardapio?categoria=${s.category.id}`} className="category-item">
+                <span className="category-circle">
+                  {img ? (
+                    <img src={img} alt="" loading="lazy" />
+                  ) : brand.logoSrc ? (
+                    <img src={brand.logoSrc} alt="" className="is-logo" />
+                  ) : null}
+                </span>
+                <span className="category-name">{s.category.name}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }
@@ -35,10 +69,9 @@ const QUICK_INFO: { icon: LineIconName; title: string; text: string }[] = [
   { icon: 'heart', title: 'Feito em casa', text: 'Pela Tati, com carinho' },
 ];
 
-/** Respostas rápidas para as dúvidas mais comuns, logo abaixo da capa. */
 function QuickInfo() {
   return (
-    <section className="quick-info" aria-label="Informações rápidas">
+    <section className="card quick-info" aria-label="Informações rápidas">
       <ul>
         {QUICK_INFO.map((i) => (
           <li key={i.title}>
@@ -55,36 +88,39 @@ function QuickInfo() {
 }
 
 export function HomePage() {
+  const site = useAsync(fetchSiteImages, []);
+  const hero =
+    site.status === 'success' && site.data.hero
+      ? { src: site.data.hero.url, alt: site.data.hero.alt || brand.heroImageAlt }
+      : site.status === 'loading'
+        ? null
+        : brand.heroImageSrc
+          ? { src: brand.heroImageSrc, alt: brand.heroImageAlt }
+          : null;
+
   return (
     <>
       <SetupNotice />
-      <section className="hero">
-        <div className="hero-media">
-          {brand.heroImageSrc ? (
-            <img src={brand.heroImageSrc} alt={brand.heroImageAlt} />
-          ) : (
-            <PlaceholderImage label="Imagem de capa provisória" />
-          )}
-          <span className="seal" aria-hidden="true">
-            <span className="seal-small">Feito</span>
-            <span className="seal-script">com amor</span>
-            <span className="seal-heart">♥</span>
-          </span>
-        </div>
-        <div className="hero-body">
+      <section className="hero" aria-labelledby="hero-title">
+        {hero && <img className="hero-img" src={hero.src} alt={hero.alt} />}
+        <Seal />
+        <div className="hero-overlay">
           <p className="overline">{brand.overline}</p>
-          <h1 className="hero-title">{brand.name}</h1>
-          <p>{brand.tagline}</p>
-          <p className="hero-sub">Escolha no cardápio, agende o horário e retire no {brand.storeName}.</p>
+          <h1 id="hero-title" className="hero-title">
+            {brand.name}
+          </h1>
+          <p className="hero-text">{brand.tagline}</p>
           <Link to="/cardapio" className="btn">
             Ver cardápio
           </Link>
         </div>
       </section>
 
-      <QuickInfo />
+      {site.status === 'success' && <PromoBanner banners={site.data.banners} />}
 
       <HomeCategories />
+
+      <QuickInfo />
 
       <section className="card" aria-labelledby="como-funciona">
         <h2 id="como-funciona">Como funciona</h2>
@@ -117,12 +153,14 @@ export function HomePage() {
         <a href={brand.contact.mapsUrl} className="btn btn-secondary btn-block" target="_blank" rel="noreferrer">
           Abrir no Google Maps
         </a>
-        <p>
-          Dúvidas? Fale pelo WhatsApp{' '}
-          <a href={brand.contact.whatsappUrl} target="_blank" rel="noreferrer">
-            {brand.contact.whatsappDisplay}
-          </a>
-          .
+        <p className="wa-line">
+          <WhatsAppIcon />
+          <span>
+            Dúvidas? Fale pelo{' '}
+            <a href={brand.contact.whatsappUrl} target="_blank" rel="noreferrer">
+              WhatsApp {brand.contact.whatsappDisplay}
+            </a>
+          </span>
         </p>
       </section>
     </>

@@ -1,9 +1,13 @@
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { brand } from '../config/brand';
+import { useAuth } from '../features/auth/AuthContext';
 import { useCart } from '../features/cart/CartContext';
+import { LineIcon, WhatsAppIcon } from './LineIcon';
 
 export function Layout() {
   const { itemCount } = useCart();
+  const { session, signOut } = useAuth();
+  const navigate = useNavigate();
   return (
     <div className="app-shell">
       <header className="site-header">
@@ -20,16 +24,28 @@ export function Layout() {
         </a>
         <div className="container">
           <Link to="/" className="brand-link" aria-label={`${brand.name} — início`}>
-            {brand.logoSrc ? <img src={brand.logoSrc} alt={brand.storeName} width={88} height={86} /> : brand.name}
+            {brand.logoSrc ? <img src={brand.logoSrc} alt={brand.storeName} width={104} height={102} /> : brand.name}
           </Link>
           <nav className="site-nav" aria-label="Principal">
             <NavLink to="/cardapio">Cardápio</NavLink>
-            <NavLink to="/carrinho" className="cart-pill">
-              Carrinho
-              <span className="count" aria-label={`${itemCount} itens`}>
+            <NavLink to="/carrinho" className="cart-pill" aria-label={`Carrinho, ${itemCount} ${itemCount === 1 ? 'item' : 'itens'}`}>
+              <LineIcon name="cart" size={22} />
+              <span className="count" aria-hidden="true">
                 {itemCount}
               </span>
             </NavLink>
+            {session && (
+              <button
+                type="button"
+                className="nav-exit"
+                onClick={() => {
+                  void signOut().then(() => navigate('/'));
+                }}
+              >
+                <LineIcon name="logout" size={16} />
+                Sair
+              </button>
+            )}
           </nav>
         </div>
       </header>
@@ -47,24 +63,24 @@ export function Layout() {
           </div>
           <ul className="footer-contacts">
             <li>
-              WhatsApp:{' '}
+              <WhatsAppIcon size={20} />
               <a href={brand.contact.whatsappUrl} target="_blank" rel="noreferrer">
-                {brand.contact.whatsappDisplay}
+                WhatsApp {brand.contact.whatsappDisplay}
               </a>
             </li>
             <li>
-              Instagram:{' '}
+              <span className="footer-icon" aria-hidden="true">
+                @
+              </span>
               <a href={brand.contact.instagramUrl} target="_blank" rel="noreferrer">
-                {brand.contact.instagramHandle}
+                Instagram {brand.contact.instagramHandle}
               </a>
             </li>
             <li>
-              Retirada:{' '}
-              <a
-                href={brand.contact.mapsUrl}
-                target="_blank"
-                rel="noreferrer"
-              >
+              <span className="footer-icon" aria-hidden="true">
+                <LineIcon name="pin" size={16} />
+              </span>
+              <a href={brand.contact.mapsUrl} target="_blank" rel="noreferrer">
                 {brand.contact.address}
               </a>
             </li>

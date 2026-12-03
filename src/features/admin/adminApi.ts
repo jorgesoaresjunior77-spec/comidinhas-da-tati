@@ -200,6 +200,7 @@ export interface AdminCategory {
   name: string;
   sort_order: number;
   is_visible: boolean;
+  image_path?: string | null;
 }
 
 export interface AdminProductImage {
@@ -227,7 +228,7 @@ export interface AdminProduct {
 export type ProductInput = Omit<AdminProduct, 'id' | 'product_images' | 'stock_quantity'>;
 
 export const listCategories = async () =>
-  run(db().from('categories').select('id, name, sort_order, is_visible').order('sort_order').order('name')) as Promise<
+  run(db().from('categories').select('id, name, sort_order, is_visible, image_path').order('sort_order').order('name')) as Promise<
     AdminCategory[]
   >;
 
@@ -333,6 +334,92 @@ export async function deleteProductImage(img: AdminProductImage): Promise<void> 
 export async function makeCover(product: AdminProduct, img: AdminProductImage): Promise<void> {
   const min = Math.min(...product.product_images.map((i) => i.sort_order));
   await run(db().from('product_images').update({ sort_order: min - 1 }).eq('id', img.id));
+}
+
+// ---------- Imagens do app (capa, banners, categorias) ----------
+export interface AdminSiteImage {
+  id: string;
+  kind: 'hero' | 'banner';
+  storage_path: string;
+  alt_text: string;
+  link_path: string | null;
+  sort_order: number;
+}
+
+export const MAX_BANNERS = 6;
+
+export const listSiteImages = async () =>
+  run(db().from('site_images').select('id, kind, storage_path, alt_text, link_path, sort_order').order('sort_order').order('created_at')) as Promise<
+    AdminSiteImage[]
+  >;
+
+/** Redimensiona e envia para product-images/site/. Devolve o caminho salvo. */
+async function uploadSiteFile(file: File, maxSide: number): Promise<string> {
+  const blob = await resizeImage(file, maxSide);
+  const ext = blob.type === 'image/webp' ? 'webp' : blob.type === 'image/png' ? 'png' : 'jpg';
+  const path = `site/${crypto.randomUUID()}.${ext}`;
+  const up = await db().storage.from(PRODUCT_IMAGES_BUCKET).upload(path, blob, {
+    contentType: blob.type || 'image/jpeg',
+    cacheControl: '31536000',
+    upsert: false,
+  });
+  if (up.error) throw up.error;
+  return path;
+}
+
+const removeFile = async (path: string | null | undefined) => {
+  if (path) await db().storage.from(PRODUCT_IMAGES_BUCKET).remove([path]);
+};
+
+/** Troca a foto da capa (a anterior é apagada depois que a nova está salva). */
+export async function setHeroImage(file: File, alt: string, current: AdminSiteImage | null): Promise<void> {
+  const path = await uploadSiteFile(file, 1800);
+  try {
+    if (current) {
+      await run(db().from('site_images').update({ storage_path: path, alt_text: alt.trim().slice(0, 200) }).eq('id', current.id));
+    } else {
+      await run(db().from('site_images').insert({ kind: 'hero', storage_path: path, alt_text: alt.trim().slice(0, 200) }));
+    }
+  } catch (err) {
+    await removeFile(path);
+    throw err;
+  }
+  await removeFile(current?.storage_path);
+}
+
+export async function addBanner(file: File, alt: string, link: string | null, sortOrder: number): Promise<void> {
+  const path = await uploadSiteFile(file, 1800);
+  const ins = await db()
+    .from('site_images')
+    .insert({ kind: 'banner', storage_path: path, alt_text: alt.trim().slice(0, 200), link_path: link, sort_order: sortOrder });
+  if (ins.error) {
+    await removeFile(path);
+    throw ins.error;
+  }
+}
+
+export const updateSiteImage = async (id: string, patch: Partial<Pick<AdminSiteImage, 'alt_text' | 'link_path' | 'sort_order'>>) =>
+  void (await run(db().from('site_images').update(patch).eq('id', id)));
+
+export async function deleteSiteImage(img: AdminSiteImage): Promise<void> {
+  await run(db().from('site_images').delete().eq('id', img.id));
+  await removeFile(img.storage_path);
+}
+
+export async function setCategoryImage(cat: AdminCategory, file: File): Promise<void> {
+  const path = await uploadSiteFile(file, 700);
+  try {
+    await run(db().from('categories').update({ image_path: path }).eq('id', cat.id));
+  } catch (err) {
+    await removeFile(path);
+    throw err;
+  }
+  await removeFile(cat.image_path);
+}
+
+export async function removeCategoryImage(cat: AdminCategory): Promise<void> {
+  await run(db().from('categories').update({ image_path: null }).eq('id', cat.id));
+  await removeFile(cat.image_path);
 }
 
 // ---------- Agenda e configurações ----------
