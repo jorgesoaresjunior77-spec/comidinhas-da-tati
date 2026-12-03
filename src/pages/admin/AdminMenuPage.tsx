@@ -9,7 +9,7 @@ import {
   updateCategory,
   type AdminCategory,
 } from '../../features/admin/adminApi';
-import { adminErrorMessage } from '../../features/admin/adminLogic';
+import { adminErrorMessage, parseDiscount } from '../../features/admin/adminLogic';
 import { formatBRL } from '../../lib/money';
 import { useAsync } from '../../lib/useAsync';
 
@@ -88,7 +88,8 @@ export function AdminMenuPage() {
                 <div className="admin-list-main">
                   <strong>{c.name}</strong>
                   <small>
-                    {count} produto(s){c.is_visible ? '' : ' · oculta do cardápio'}
+                    {count} produto(s){c.discount_percent ? ` · ${c.discount_percent}% de desconto` : ''}
+                    {c.is_visible ? '' : ' · oculta do cardápio'}
                   </small>
                 </div>
                 <div className="admin-list-actions">
@@ -112,6 +113,23 @@ export function AdminMenuPage() {
                     }}
                   >
                     Renomear
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      const raw = window.prompt(
+                        `Desconto (%) para todos os produtos de "${c.name}". Deixe vazio para tirar o desconto.`,
+                        c.discount_percent ? String(c.discount_percent) : '',
+                      );
+                      if (raw === null) return;
+                      const parsed = parseDiscount(raw);
+                      if ('error' in parsed) return window.alert(parsed.error);
+                      if (parsed.percent !== (c.discount_percent ?? null))
+                        void act(() => updateCategory(c.id, { discount_percent: parsed.percent }));
+                    }}
+                  >
+                    Desconto
                   </button>
                   <button type="button" disabled={busy} onClick={() => void act(() => updateCategory(c.id, { is_visible: !c.is_visible }))}>
                     {c.is_visible ? 'Ocultar' : 'Mostrar'}
@@ -164,7 +182,8 @@ export function AdminMenuPage() {
                     <Link to={`/admin/cardapio/${p.id}`} className="admin-list-main">
                       <strong>{p.name}</strong>
                       <small>
-                        {formatBRL(p.price_cents)} ·{' '}
+                        {formatBRL(p.price_cents)}
+                        {(p.discount_percent ?? c.discount_percent) ? ` (-${p.discount_percent ?? c.discount_percent}%)` : ''} ·{' '}
                         {p.track_stock ? (p.stock_quantity === 0 ? 'esgotado' : `${p.stock_quantity} em estoque`) : 'sem controle de estoque'}{' '}
                         · {p.product_images.length} foto(s)
                       </small>

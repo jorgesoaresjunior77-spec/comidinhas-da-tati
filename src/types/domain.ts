@@ -12,6 +12,8 @@ export interface Category {
   isVisible: boolean;
   /** Foto redonda da categoria na página inicial (null = sem foto própria). */
   imageUrl: string | null;
+  /** Desconto (%) para todos os produtos da categoria; null = sem desconto. */
+  discountPercent: number | null;
 }
 
 export interface ProductImage {
@@ -25,7 +27,12 @@ export interface Product {
   name: string;
   description: string;
   ingredients: string;
+  /** Preço que o cliente paga (já com desconto, se houver). */
   priceCents: Cents;
+  /** Preço cheio, sem desconto. Igual a priceCents quando não há desconto. */
+  fullPriceCents: Cents;
+  /** Desconto aplicado (do produto ou, na falta, da categoria); null = sem desconto. */
+  discountPercent: number | null;
   /** null = sem controle de estoque para o produto. */
   stockAvailable: number | null;
   isActive: boolean;

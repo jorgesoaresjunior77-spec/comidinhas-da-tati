@@ -201,6 +201,7 @@ export interface AdminCategory {
   sort_order: number;
   is_visible: boolean;
   image_path?: string | null;
+  discount_percent?: number | null;
 }
 
 export interface AdminProductImage {
@@ -222,13 +223,14 @@ export interface AdminProduct {
   is_active: boolean;
   sort_order: number;
   tags: string[];
+  discount_percent: number | null;
   product_images: AdminProductImage[];
 }
 
 export type ProductInput = Omit<AdminProduct, 'id' | 'product_images' | 'stock_quantity'>;
 
 export const listCategories = async () =>
-  run(db().from('categories').select('id, name, sort_order, is_visible, image_path').order('sort_order').order('name')) as Promise<
+  run(db().from('categories').select('id, name, sort_order, is_visible, image_path, discount_percent').order('sort_order').order('name')) as Promise<
     AdminCategory[]
   >;
 

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PlaceholderImage } from '../../components/PlaceholderImage';
-import { formatBRL } from '../../lib/money';
+import { PriceTag } from '../../components/PriceTag';
 import type { Product } from '../../types/domain';
 import { useCart } from '../cart/CartContext';
 import { availability } from './catalogLogic';
@@ -43,7 +43,7 @@ export function ProductCard({ product, layout = 'row' }: { product: Product; lay
         )}
         <div className="product-foot">
           <div>
-            <div className="price">{formatBRL(product.priceCents)}</div>
+            <PriceTag product={product} />
             <span className={`stock-badge${av.soldOut ? ' out' : ''}`}>{av.label}</span>
           </div>
           <button

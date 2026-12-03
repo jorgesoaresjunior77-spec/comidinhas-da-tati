@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  parseDiscount,
   adminErrorMessage,
   localISODate,
   normalizePixKey,
@@ -98,5 +99,16 @@ describe('parseTags', () => {
   it('recusa mais de 4 ou palavra longa demais', () => {
     expect(parseTags('a, b, c, d, e')).toHaveProperty('error');
     expect(parseTags('Uma palavra-chave comprida demais')).toHaveProperty('error');
+  });
+});
+
+describe('parseDiscount', () => {
+  it('vazio é sem desconto; aceita 1 a 90, com ou sem %', () => {
+    expect(parseDiscount('')).toEqual({ percent: null });
+    expect(parseDiscount(' 10% ')).toEqual({ percent: 10 });
+    expect(parseDiscount('90')).toEqual({ percent: 90 });
+    expect('error' in parseDiscount('0')).toBe(true);
+    expect('error' in parseDiscount('95')).toBe(true);
+    expect('error' in parseDiscount('7,5')).toBe(true);
   });
 });

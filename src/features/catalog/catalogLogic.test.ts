@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { availability, groupMenu, mapProduct, type DbProduct } from './catalogLogic';
+import { availability, groupMenu, mapProduct, type DbProduct, PROMO_CATEGORY_ID, discountedPrice } from './catalogLogic';
 import type { Category, Product } from '../../types/domain';
 
 const row: DbProduct = {
@@ -26,6 +26,8 @@ const product = (p: Partial<Product>): Product => ({
   description: '',
   ingredients: '',
   priceCents: 100,
+  fullPriceCents: 100,
+  discountPercent: null,
   stockAvailable: null,
   isActive: true,
   sortOrder: 0,
@@ -70,9 +72,9 @@ describe('availability', () => {
 
 describe('groupMenu', () => {
   const cats: Category[] = [
-    { id: 'c2', name: 'Doces', sortOrder: 1, isVisible: true, imageUrl: null },
-    { id: 'c1', name: 'Salgados', sortOrder: 0, isVisible: true, imageUrl: null },
-    { id: 'c3', name: 'Vazia', sortOrder: 2, isVisible: true, imageUrl: null },
+    { id: 'c2', name: 'Doces', sortOrder: 1, isVisible: true, imageUrl: null, discountPercent: null },
+    { id: 'c1', name: 'Salgados', sortOrder: 0, isVisible: true, imageUrl: null, discountPercent: null },
+    { id: 'c3', name: 'Vazia', sortOrder: 2, isVisible: true, imageUrl: null, discountPercent: null },
   ];
 
   it('segue a ordem do painel e esconde categorias sem produtos', () => {
@@ -83,5 +85,30 @@ describe('groupMenu', () => {
     ]);
     expect(menu.map((s) => s.category.id)).toEqual(['c1', 'c2']);
     expect(menu[1]!.products.map((p) => p.name)).toEqual(['A', 'B']);
+  });
+
+  it('monta "Promoções" primeiro com os produtos em desconto, sem tirá-los da categoria', () => {
+    const menu = groupMenu(cats, [
+      product({ id: 'a', categoryId: 'c2', name: 'Bolo', discountPercent: 10 }),
+      product({ id: 'c', categoryId: 'c1', name: 'Coxinha' }),
+    ]);
+    expect(menu.map((s) => s.category.id)).toEqual([PROMO_CATEGORY_ID, 'c1', 'c2']);
+    expect(menu[0]!.products.map((p) => p.id)).toEqual(['a']);
+    expect(menu[2]!.products.map((p) => p.id)).toEqual(['a']);
+  });
+});
+
+describe('desconto', () => {
+  it('arredonda para baixo, como o banco', () => {
+    expect(discountedPrice(1250, 33)).toBe(837);
+    expect(discountedPrice(3000, 10)).toBe(2700);
+    expect(discountedPrice(3000, null)).toBe(3000);
+  });
+
+  it('o desconto do produto vale no lugar do da categoria', () => {
+    const p = mapProduct({ ...row, price_cents: 1000, discount_percent: 25 }, (x) => x, 10);
+    expect([p.priceCents, p.fullPriceCents, p.discountPercent]).toEqual([750, 1000, 25]);
+    const q = mapProduct({ ...row, price_cents: 1000 }, (x) => x, 10);
+    expect([q.priceCents, q.discountPercent]).toEqual([900, 10]);
   });
 });

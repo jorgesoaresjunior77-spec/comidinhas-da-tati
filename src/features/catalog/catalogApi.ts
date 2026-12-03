@@ -3,7 +3,7 @@ import type { Category, Product } from '../../types/domain';
 import { mapCategory, mapProduct, type DbCategory, type DbProduct } from './catalogLogic';
 
 const PRODUCT_COLUMNS =
-  'id, category_id, name, description, ingredients, price_cents, track_stock, stock_quantity, is_active, sort_order, tags, product_images(storage_path, alt_text, sort_order)';
+  'id, category_id, name, description, ingredients, price_cents, track_stock, stock_quantity, is_active, sort_order, tags, discount_percent, product_images(storage_path, alt_text, sort_order)';
 
 export const PRODUCT_IMAGES_BUCKET = 'product-images';
 
@@ -20,14 +20,18 @@ export interface Menu {
 export async function fetchMenu(): Promise<Menu> {
   if (!supabase) return { categories: [], products: [] };
   const [cats, prods] = await Promise.all([
-    supabase.from('categories').select('id, name, sort_order, is_visible, image_path'),
+    supabase.from('categories').select('id, name, sort_order, is_visible, image_path, discount_percent'),
     supabase.from('products').select(PRODUCT_COLUMNS),
   ]);
   if (cats.error) throw cats.error;
   if (prods.error) throw prods.error;
+  const catRows = cats.data as DbCategory[];
+  const catDiscount = new Map(catRows.map((c) => [c.id, c.discount_percent ?? null]));
   return {
-    categories: (cats.data as DbCategory[]).filter((c) => c.is_visible).map((c) => mapCategory(c, publicUrl)),
-    products: (prods.data as DbProduct[]).filter((p) => p.is_active).map((p) => mapProduct(p, publicUrl)),
+    categories: catRows.filter((c) => c.is_visible).map((c) => mapCategory(c, publicUrl)),
+    products: (prods.data as DbProduct[])
+      .filter((p) => p.is_active)
+      .map((p) => mapProduct(p, publicUrl, catDiscount.get(p.category_id) ?? null)),
   };
 }
 
@@ -36,7 +40,7 @@ export async function fetchProduct(id: string): Promise<{ product: Product; cate
   if (!supabase || !/^[0-9a-f-]{36}$/i.test(id)) return null;
   const { data, error } = await supabase
     .from('products')
-    .select(`${PRODUCT_COLUMNS}, categories(id, name, sort_order, is_visible)`)
+    .select(`${PRODUCT_COLUMNS}, categories(id, name, sort_order, is_visible, discount_percent)`)
     .eq('id', id)
     .maybeSingle();
   if (error) throw error;
@@ -44,7 +48,7 @@ export async function fetchProduct(id: string): Promise<{ product: Product; cate
   // products → categories é muitos-para-um: o PostgREST devolve um objeto.
   const row = data as unknown as DbProduct & { categories: DbCategory | null };
   if (!row.is_active || !row.categories?.is_visible) return null;
-  return { product: mapProduct(row, publicUrl), category: mapCategory(row.categories, publicUrl) };
+  return { product: mapProduct(row, publicUrl, row.categories.discount_percent ?? null), category: mapCategory(row.categories, publicUrl) };
 }
 
 export interface SiteImage {

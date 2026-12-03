@@ -7,20 +7,23 @@ import {
   deleteSiteImage,
   imageUrl,
   listCategories,
+  listProducts,
   listSiteImages,
   removeCategoryImage,
   setCategoryImage,
   setSingleImage,
   updateSiteImage,
   type AdminCategory,
+  type AdminProduct,
   type AdminSiteImage,
 } from '../../features/admin/adminApi';
 import { adminErrorMessage } from '../../features/admin/adminLogic';
+import { PROMO_CATEGORY_ID } from '../../features/catalog/catalogLogic';
 import { useAsync } from '../../lib/useAsync';
 
 type Msg = { kind: 'ok' | 'error'; text: string } | null;
 
-const load = () => Promise.all([listSiteImages(), listCategories()]);
+const load = () => Promise.all([listSiteImages(), listCategories(), listProducts()]);
 
 /** Imagens do app: foto da capa, banners de promoção e fotos das categorias. */
 export function AdminImagesPage() {
@@ -30,7 +33,7 @@ export function AdminImagesPage() {
 
   if (res.status === 'loading') return <Loading />;
   if (res.status === 'error') return <LoadError onRetry={res.reload} what="as imagens" />;
-  const [images, categories] = res.data;
+  const [images, categories, products] = res.data;
   const hero = images.find((i) => i.kind === 'hero') ?? null;
   const banners = images.filter((i) => i.kind === 'banner');
 
@@ -61,7 +64,7 @@ export function AdminImagesPage() {
         </p>
       )}
       <HeroSection hero={hero} busy={busy} act={act} />
-      <BannerSection banners={banners} categories={categories} busy={busy} act={act} />
+      <BannerSection banners={banners} categories={categories} products={products} busy={busy} act={act} />
       <CategorySection categories={categories} busy={busy} act={act} />
     </>
   );
@@ -145,28 +148,73 @@ function HeroSection({ hero, busy, act }: { hero: AdminSiteImage | null; busy: b
   );
 }
 
-function linkOptions(categories: AdminCategory[]) {
+type LinkGroup = { label: string | null; options: { value: string; label: string }[] };
+
+/** Destinos do banner: cardápio, uma categoria ou um produto. */
+function linkGroups(categories: AdminCategory[], products: AdminProduct[]): LinkGroup[] {
+  const catName = new Map(categories.map((c) => [c.id, c.name]));
   return [
-    { value: '', label: 'Sem link (só imagem)' },
-    { value: '/cardapio', label: 'Cardápio completo' },
-    ...categories.map((c) => ({ value: `/cardapio?categoria=${c.id}`, label: `Categoria: ${c.name}` })),
+    {
+      label: null,
+      options: [
+        { value: '', label: 'Sem link (só imagem)' },
+        { value: '/cardapio', label: 'Cardápio completo' },
+        { value: `/cardapio?categoria=${PROMO_CATEGORY_ID}`, label: 'Promoções (todos os produtos com desconto)' },
+      ],
+    },
+    { label: 'Categoria', options: categories.map((c) => ({ value: `/cardapio?categoria=${c.id}`, label: c.name })) },
+    {
+      label: 'Produto',
+      options: products.map((p) => ({
+        value: `/produto/${p.id}`,
+        label: `${p.name}${p.category_id && catName.has(p.category_id) ? ` (${catName.get(p.category_id)})` : ''}`,
+      })),
+    },
   ];
+}
+
+function LinkSelect({ groups, value, disabled, onChange }: { groups: LinkGroup[]; value: string; disabled?: boolean; onChange: (v: string) => void }) {
+  const known = groups.some((g) => g.options.some((o) => o.value === value));
+  return (
+    <select value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+      {!known && <option value={value}>Link antigo (removido do cardápio)</option>}
+      {groups.map((g) =>
+        g.label ? (
+          <optgroup key={g.label} label={g.label}>
+            {g.options.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </optgroup>
+        ) : (
+          g.options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))
+        ),
+      )}
+    </select>
+  );
 }
 
 function BannerSection({
   banners,
   categories,
+  products,
   busy,
   act,
 }: {
   banners: AdminSiteImage[];
   categories: AdminCategory[];
+  products: AdminProduct[];
   busy: boolean;
   act: Act;
 }) {
   const [alt, setAlt] = useState('');
   const [link, setLink] = useState('');
-  const options = linkOptions(categories);
+  const groups = linkGroups(categories, products);
   const full = banners.length >= MAX_BANNERS;
 
   const move = (i: number, dir: -1 | 1) => {
@@ -203,19 +251,12 @@ function BannerSection({
                 <span className="form-hint">{b.alt_text || 'Sem descrição'}</span>
                 <label className="field">
                   <span className="sr-only">Link do banner {i + 1}</span>
-                  <select
+                  <LinkSelect
+                    groups={groups}
                     value={b.link_path ?? ''}
                     disabled={busy}
-                    onChange={(e) =>
-                      void act(() => updateSiteImage(b.id, { link_path: e.target.value || null }), 'Link salvo.')
-                    }
-                  >
-                    {options.map((o) => (
-                      <option key={o.value} value={o.value}>
-                        {o.label}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(v) => void act(() => updateSiteImage(b.id, { link_path: v || null }), 'Link salvo.')}
+                  />
                 </label>
                 <div className="admin-actions">
                   <button type="button" className="btn btn-small btn-secondary" disabled={busy || i === 0} onClick={() => move(i, -1)}>
@@ -258,13 +299,7 @@ function BannerSection({
             </label>
             <label className="field">
               <span>Ao tocar, abre</span>
-              <select value={link} onChange={(e) => setLink(e.target.value)}>
-                {options.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
+              <LinkSelect groups={groups} value={link} onChange={setLink} />
             </label>
           </div>
           <FileButton

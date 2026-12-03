@@ -150,6 +150,16 @@ export function alertTitle(items: AlertItem[]): string {
 }
 
 /** "Serve 4, Congelável" → ["Serve 4", "Congelável"]. Até 4 palavras-chave de até 20 caracteres, sem repetir. */
+/** Desconto em %: vazio = sem desconto; senão inteiro de 1 a 90. */
+export function parseDiscount(raw: string): { percent: number | null } | { error: string } {
+  const t = raw.replace('%', '').trim();
+  if (!t) return { percent: null };
+  if (!/^\d+$/.test(t)) return { error: 'Use só o número, por exemplo 10.' };
+  const n = Number(t);
+  if (n < 1 || n > 90) return { error: 'O desconto vai de 1% a 90%.' };
+  return { percent: n };
+}
+
 export function parseTags(raw: string): { tags: string[] } | { error: string } {
   const tags: string[] = [];
   for (const part of raw.split(/[,;\n]/)) {

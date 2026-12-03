@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { PriceTag } from '../components/PriceTag';
 import { EmptyState } from '../components/EmptyState';
 import { LoadError, Loading } from '../components/LoadError';
 import { PlaceholderImage } from '../components/PlaceholderImage';
@@ -93,7 +94,7 @@ function ProductDetail({ product, categoryName }: { product: Product; categoryNa
 
         <div className="card">
           <h1>{product.name}</h1>
-          <p className="price price-lg">{formatBRL(product.priceCents)}</p>
+          <PriceTag product={product} large />
           <span className={`stock-badge${av.soldOut ? ' out' : ''}`}>{av.label}</span>
 
           {product.description && <p className="product-text">{product.description}</p>}

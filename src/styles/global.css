@@ -2747,3 +2747,37 @@ main.is-home {
     min-height: 240px;
   }
 }
+
+/* Botão ADM no topo (só para a conta administrativa) */
+.site-nav a.nav-admin {
+  background: var(--color-accent, #70b4a1);
+  color: #fff;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/* Preço com desconto */
+.price-promo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+}
+.price-old {
+  font-size: 0.78em;
+  font-weight: 500;
+  color: var(--color-muted);
+}
+.discount-badge {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: var(--color-primary-strong);
+  color: var(--color-surface-soft);
+  align-self: center;
+}
+.price-lg .discount-badge {
+  font-size: 13px;
+}

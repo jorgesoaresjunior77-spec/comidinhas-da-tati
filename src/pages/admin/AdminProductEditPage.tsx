@@ -18,8 +18,9 @@ import {
   type AdminProduct,
   type ProductInput,
 } from '../../features/admin/adminApi';
-import { adminErrorMessage, parseTags } from '../../features/admin/adminLogic';
-import { centsToInput, parseBRL } from '../../lib/money';
+import { adminErrorMessage, parseTags, parseDiscount } from '../../features/admin/adminLogic';
+import { discountedPrice } from '../../features/catalog/catalogLogic';
+import { centsToInput, formatBRL, parseBRL } from '../../lib/money';
 import { useAsync } from '../../lib/useAsync';
 
 async function load(id: string | undefined) {
@@ -85,6 +86,7 @@ function ProductForm({
   const [description, setDescription] = useState(product?.description ?? '');
   const [ingredients, setIngredients] = useState(product?.ingredients ?? '');
   const [tagsText, setTagsText] = useState((product?.tags ?? []).join(', '));
+  const [discount, setDiscount] = useState(product?.discount_percent ? String(product.discount_percent) : '');
   const [trackStock, setTrackStock] = useState(product?.track_stock ?? true);
   const [initialStock, setInitialStock] = useState('0');
   const [isActive, setIsActive] = useState(product?.is_active ?? false);
@@ -106,6 +108,8 @@ function ProductForm({
     if (!Number.isInteger(order)) errs.sort = 'Número inteiro.';
     const parsedTags = parseTags(tagsText);
     if ('error' in parsedTags) errs.tags = parsedTags.error;
+    const parsedDiscount = parseDiscount(discount);
+    if ('error' in parsedDiscount) errs.discount = parsedDiscount.error;
     setErrors(errs);
     if (Object.keys(errs).length) return;
 
@@ -116,6 +120,7 @@ function ProductForm({
       description: description.trim(),
       ingredients: ingredients.trim(),
       tags: 'tags' in parsedTags ? parsedTags.tags : [],
+      discount_percent: 'percent' in parsedDiscount ? parsedDiscount.percent : null,
       track_stock: trackStock,
       is_active: isActive,
       sort_order: order,
@@ -169,6 +174,13 @@ function ProductForm({
           {errors.price && <small className="field-error">{errors.price}</small>}
         </label>
       </div>
+      <DiscountField
+        value={discount}
+        onChange={setDiscount}
+        error={errors.discount}
+        price={parseBRL(price)}
+        category={categories.find((c) => c.id === categoryId)}
+      />
       <label className="field">
         <span>Descrição</span>
         <textarea rows={3} maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)} />
@@ -423,5 +435,44 @@ function DangerZone({ product }: { product: AdminProduct }) {
         </p>
       )}
     </section>
+  );
+}
+
+function DiscountField({
+  value,
+  onChange,
+  error,
+  price,
+  category,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  error?: string;
+  price: number | null;
+  category?: AdminCategory;
+}) {
+  const parsed = parseDiscount(value);
+  const own = 'percent' in parsed ? parsed.percent : null;
+  const catPct = category?.discount_percent ?? null;
+  const pct = own ?? catPct;
+  return (
+    <label className="field">
+      <span>Desconto (%)</span>
+      <input
+        inputMode="numeric"
+        placeholder={catPct ? `${catPct} (da categoria)` : 'Sem desconto'}
+        value={value}
+        maxLength={3}
+        aria-invalid={error ? true : undefined}
+        aria-describedby="discount-hint"
+        onChange={(e) => onChange(e.target.value)}
+      />
+      <small id="discount-hint" className="form-hint">
+        Vazio = sem desconto próprio{catPct ? ` (vale o da categoria, ${catPct}%)` : ''}. Com desconto, o produto aparece
+        sozinho em “Promoções”.
+        {pct && price !== null ? ` O cliente paga ${formatBRL(discountedPrice(price, pct))} em vez de ${formatBRL(price)}.` : ''}
+      </small>
+      {error && <small className="field-error">{error}</small>}
+    </label>
   );
 }

@@ -568,3 +568,50 @@ describe('espaço para eventos', () => {
     await expect(add('event_photo')).rejects.toThrow('EVENT_PHOTO_LIMIT')
   })
 })
+
+describe('descontos', () => {
+  const day = async () => (await one<{ d: string }>(`select (public.store_now()::date + 5)::text as d`)).d
+  const unitPrice = async (code: string, product: string) =>
+    (
+      await one<{ p: number }>(
+        `select i.unit_price_cents as p from public.order_items i join public.orders o on o.id = i.order_id
+         where o.code = $1 and i.product_id = $2`,
+        [code, product],
+      )
+    ).p
+
+  it('aplica o desconto da categoria e, quando houver, o do produto no lugar dele', async () => {
+    const date = await day()
+    await db.query('update public.categories set discount_percent = 10 where id = $1', [catVisible])
+    try {
+      const a = await anon(() => createOrder({ date, start: '08:00', items: [{ product_id: pTorta, quantity: 2 }] }))
+      expect(a.total_cents).toBe(2 * 2700)
+      expect(await unitPrice(a.code, pTorta)).toBe(2700)
+
+      await db.query('update public.products set discount_percent = 25 where id = $1', [pTorta])
+      const b = await anon(() => createOrder({ date, start: '08:30', items: [{ product_id: pTorta, quantity: 1 }] }))
+      expect(b.total_cents).toBe(2250)
+
+      // Arredonda para baixo: 1250 com 10% = 1125; 1250 com 33% = 837,5 → 837.
+      await db.query('update public.products set discount_percent = 33 where id = $1', [pBolo])
+      const c = await anon(() => createOrder({ date, start: '09:00', items: [{ product_id: pBolo, quantity: 1 }] }))
+      expect(c.total_cents).toBe(837)
+
+      // O pedido antigo mantém o preço gravado.
+      expect(await unitPrice(a.code, pTorta)).toBe(2700)
+    } finally {
+      await db.query('update public.categories set discount_percent = null where id = $1', [catVisible])
+      await db.query('update public.products set discount_percent = null where id in ($1, $2)', [pTorta, pBolo])
+    }
+  })
+
+  it('aceita só de 1% a 90% e só o admin altera', async () => {
+    await expect(db.query('update public.products set discount_percent = 0 where id = $1', [pTorta])).rejects.toThrow()
+    await expect(db.query('update public.products set discount_percent = 95 where id = $1', [pTorta])).rejects.toThrow()
+    await expect(anon(() => db.query('update public.products set discount_percent = 50 where id = $1', [pTorta]))).rejects.toThrow()
+    expect((await one<{ d: number | null }>('select discount_percent as d from public.products where id = $1', [pTorta])).d).toBeNull()
+    await admin(() => db.query('update public.products set discount_percent = 15 where id = $1', [pTorta]))
+    expect((await one<{ d: number }>('select discount_percent as d from public.products where id = $1', [pTorta])).d).toBe(15)
+    await db.query('update public.products set discount_percent = null where id = $1', [pTorta])
+  })
+})

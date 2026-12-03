@@ -8,7 +8,7 @@ import { PullToRefresh } from './PullToRefresh';
 
 export function Layout() {
   const { itemCount } = useCart();
-  const { session, signOut } = useAuth();
+  const { session, isAdmin, signOut } = useAuth();
   const navigate = useNavigate();
   const isHome = useLocation().pathname === '/';
   useAutoUpdate();
@@ -38,6 +38,11 @@ export function Layout() {
                 {itemCount}
               </span>
             </NavLink>
+            {isAdmin && (
+              <Link to="/admin" className="nav-exit nav-admin">
+                ADM
+              </Link>
+            )}
             {/* Sempre visível: "Sair" para quem entrou no painel neste aparelho, "Entrar" para os demais. */}
             {session ? (
               <button
