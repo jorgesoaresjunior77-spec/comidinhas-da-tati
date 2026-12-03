@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { brand } from '../config/brand';
 import { LineIcon, WhatsAppIcon, type LineIconName } from '../components/LineIcon';
+import { CategoryRow } from '../components/CategoryRow';
 import { PromoBanner } from '../components/PromoBanner';
 import { SetupNotice } from '../components/SetupNotice';
 import { useAuth } from '../features/auth/AuthContext';
@@ -39,25 +40,7 @@ function HomeCategories({ menu }: { menu: Menu }) {
   return (
     <section className="home-categories" aria-labelledby="categorias">
       <h2 id="categorias">Categorias</h2>
-      <ul className="category-row">
-        {sections.map((s) => {
-          const img = s.category.imageUrl ?? s.products.find((p) => p.images[0])?.images[0]?.url ?? null;
-          return (
-            <li key={s.category.id}>
-              <Link to={`/cardapio?categoria=${s.category.id}`} className="category-item">
-                <span className="category-circle">
-                  {img ? (
-                    <img src={img} alt="" loading="lazy" />
-                  ) : brand.logoSrc ? (
-                    <img src={brand.logoSrc} alt="" className="is-logo" />
-                  ) : null}
-                </span>
-                <span className="category-name">{s.category.name}</span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      <CategoryRow sections={sections} />
     </section>
   );
 }
@@ -137,16 +120,35 @@ function QuickInfo() {
   );
 }
 
+const HERO_CACHE_KEY = 'cdt.heroUrl';
+function readCachedHero(): string | null {
+  try {
+    return localStorage.getItem(HERO_CACHE_KEY);
+  } catch {
+    return null;
+  }
+}
+
 export function HomePage() {
   const site = useAsync(fetchSiteImages, []);
   const menu = useAsync(fetchMenu, []);
   const { isAdmin } = useAuth();
   const banners = site.status === 'success' ? site.data.banners : [];
+  // Enquanto carrega, usa a última capa vista neste aparelho (ou a padrão): a tela não começa vazia.
+  if (site.status === 'success') {
+    try {
+      if (site.data.hero) localStorage.setItem(HERO_CACHE_KEY, site.data.hero.url);
+      else localStorage.removeItem(HERO_CACHE_KEY);
+    } catch {
+      /* armazenamento bloqueado: segue sem cache */
+    }
+  }
+  const cachedHero = site.status === 'loading' ? readCachedHero() : null;
   const hero =
     site.status === 'success' && site.data.hero
       ? { src: site.data.hero.url, alt: site.data.hero.alt || brand.heroImageAlt }
-      : site.status === 'loading'
-        ? null
+      : cachedHero
+        ? { src: cachedHero, alt: brand.heroImageAlt }
         : brand.heroImageSrc
           ? { src: brand.heroImageSrc, alt: brand.heroImageAlt }
           : null;

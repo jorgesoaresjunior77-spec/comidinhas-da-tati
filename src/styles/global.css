@@ -2606,3 +2606,144 @@ main.is-home {
     margin-top: -220px;
   }
 }
+
+/* ---------- Rodada 6 ---------- */
+/* Degradê mais leve: sombra escura onde fica o texto e transição curta para o fundo */
+.hero-photo::after {
+  height: 78%;
+  background: linear-gradient(
+    to bottom,
+    rgb(46 16 15 / 0) 0%,
+    rgb(46 16 15 / 0.42) 42%,
+    rgb(46 16 15 / 0.55) 74%,
+    rgb(120 70 60 / 0.35) 90%,
+    var(--color-bg) 100%
+  );
+}
+.hero-copy .overline {
+  color: var(--color-sand);
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.45);
+}
+.hero-copy .hero-title {
+  color: var(--color-surface-soft);
+  text-shadow: 0 2px 10px rgb(0 0 0 / 0.45);
+}
+.hero-copy .hero-text {
+  color: #fff;
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.55);
+}
+.hero-copy {
+  margin-top: -196px;
+}
+.hero-photo {
+  height: 410px;
+}
+
+/* Selo mais alto, inteiro sobre a foto */
+.hero-photo .seal {
+  bottom: 74px;
+}
+
+/* "Ver cardápio" menor */
+.hero-cta {
+  font-size: 12px;
+  padding: 8px 14px;
+  min-height: 34px;
+}
+
+/* Logo mais 10% menor */
+.site-header.is-overlay .brand-link img {
+  height: 108px;
+}
+@media (min-width: 720px) {
+  .site-header.is-overlay .brand-link img {
+    height: 136px;
+  }
+  .hero-photo {
+    height: 540px;
+  }
+  .hero-copy {
+    margin-top: -240px;
+  }
+}
+
+/* Fundo enquanto a foto carrega: tom escuro da própria foto, nunca uma faixa clara */
+.hero-photo {
+  background: #3b2622;
+}
+
+/* Botão Entrar/Sair */
+.site-nav a.nav-exit,
+.nav-exit {
+  font-size: 12px;
+  padding: 5px 10px;
+  background: var(--color-primary-strong);
+  color: var(--color-surface-soft);
+}
+
+/* Categorias: a do meio dá um pulinho leve */
+.category-row {
+  padding-top: 8px;
+  scroll-behavior: smooth;
+}
+.category-row li {
+  transition: transform 0.35s ease;
+}
+.category-row li.is-center {
+  transform: translateY(-5px);
+}
+.category-row li.is-center .category-circle {
+  box-shadow: 0 8px 18px rgb(90 34 32 / 0.25);
+}
+@media (prefers-reduced-motion: reduce) {
+  .category-row li.is-center {
+    transform: none;
+  }
+}
+
+/* Termos e créditos */
+.footer-legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 20px;
+  font-size: 12.5px;
+  color: var(--color-muted);
+}
+.terms h2 {
+  font-size: 19px;
+  margin-top: 20px;
+}
+.terms ul {
+  padding-left: 20px;
+}
+.terms li + li {
+  margin-top: 6px;
+}
+
+/* Transição da foto mais longa e suave, e o texto da capa ocupa até o fim da foto
+   para "Categorias" nunca encostar nela. */
+.hero-photo::after {
+  height: 80%;
+  background: linear-gradient(
+    to bottom,
+    rgb(46 16 15 / 0) 0%,
+    rgb(46 16 15 / 0.38) 40%,
+    rgb(46 16 15 / 0.5) 64%,
+    rgb(110 64 56 / 0.42) 78%,
+    rgb(214 180 160 / 0.7) 90%,
+    var(--color-bg) 100%
+  );
+}
+.hero-copy {
+  min-height: 196px;
+}
+.hero-full {
+  margin-bottom: 16px;
+}
+@media (min-width: 720px) {
+  .hero-copy {
+    min-height: 240px;
+  }
+}

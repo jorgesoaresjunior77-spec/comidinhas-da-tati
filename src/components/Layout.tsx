@@ -38,7 +38,8 @@ export function Layout() {
                 {itemCount}
               </span>
             </NavLink>
-            {session && (
+            {/* Sempre visível: "Sair" para quem entrou no painel neste aparelho, "Entrar" para os demais. */}
+            {session ? (
               <button
                 type="button"
                 className="nav-exit"
@@ -49,6 +50,10 @@ export function Layout() {
                 <LineIcon name="logout" size={16} />
                 Sair
               </button>
+            ) : (
+              <Link to="/admin/entrar" className="nav-exit">
+                Entrar
+              </Link>
             )}
           </nav>
         </div>
@@ -89,6 +94,12 @@ export function Layout() {
               </a>
             </li>
           </ul>
+        </div>
+        <div className="container footer-legal">
+          <Link to="/termos">Termos de uso e privacidade</Link>
+          <span>
+            App feito por <strong>Aura Lab</strong>
+          </span>
         </div>
       </footer>
     </div>
