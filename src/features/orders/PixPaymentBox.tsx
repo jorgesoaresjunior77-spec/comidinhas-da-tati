@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useId, useState, type ChangeEvent } from 'react';
 import { formatBRL } from '../../lib/money';
 import { useAsync } from '../../lib/useAsync';
 import { PIX_KEY_TYPE_LABEL, type PixKeyType } from '../../types/domain';
-import { fetchCheckoutInfo, reportPixPaid, type PublicOrder } from '../checkout/checkoutApi';
+import { attachReceipt, fetchCheckoutInfo, reportPixPaid, type PublicOrder } from '../checkout/checkoutApi';
 
 /** Cópia com alternativa para navegadores sem Clipboard API (ou que nunca respondem). */
 async function copyText(text: string): Promise<boolean> {
@@ -53,10 +53,14 @@ export function PixPaymentBox({ order, token, onChanged }: { order: PublicOrder;
 
   if (order.payment_status === 'customer_reports_paid') {
     return (
-      <p className="notice" role="status">
-        <strong>Aguardando conferência do pagamento.</strong> Recebemos seu aviso. A equipe vai conferir o Pix e
-        atualizar esta página.
-      </p>
+      <section className="card pix-box" aria-labelledby="pix-title">
+        <h2 id="pix-title">Pagamento por Pix</h2>
+        <p className="notice" role="status">
+          <strong>Aguardando conferência do pagamento.</strong> Recebemos seu aviso. A equipe vai conferir o Pix e
+          atualizar esta página.
+        </p>
+        <ReceiptUpload order={order} token={token} onChanged={onChanged} />
+      </section>
     );
   }
 
@@ -125,6 +129,7 @@ export function PixPaymentBox({ order, token, onChanged }: { order: PublicOrder;
           <p className="form-hint">
             Ao tocar em “Já fiz o Pix” você só avisa a equipe. O pagamento é confirmado depois da conferência.
           </p>
+          <ReceiptUpload order={order} token={token} onChanged={onChanged} />
           {error && (
             <p className="field-error" role="alert">
               {error}
@@ -133,5 +138,64 @@ export function PixPaymentBox({ order, token, onChanged }: { order: PublicOrder;
         </>
       )}
     </section>
+  );
+}
+
+/** Foto/print do comprovante do Pix: vai direto para a Tati, no pedido. */
+function ReceiptUpload({ order, token, onChanged }: { order: PublicOrder; token: string; onChanged: () => void }) {
+  const inputId = useId();
+  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  const [error, setError] = useState<string | null>(null);
+
+  const onPick = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setState('error');
+      setError('Envie uma imagem (foto ou print do comprovante).');
+      return;
+    }
+    setState('sending');
+    setError(null);
+    try {
+      await attachReceipt(order.code, token, file);
+      setState('sent');
+      onChanged();
+    } catch (err) {
+      const hint = (err as { hint?: string } | null)?.hint;
+      setState('error');
+      setError(hint || 'Não foi possível enviar o comprovante. Tente novamente.');
+    }
+  };
+
+  const sent = state === 'sent' || order.has_receipt;
+  return (
+    <div className="receipt-upload">
+      <h3 className="h-small">Comprovante do Pix</h3>
+      {sent ? (
+        <p className="notice notice-success" role="status">
+          Comprovante enviado ✓ A Tati vai conferir junto com o extrato.
+        </p>
+      ) : (
+        <p className="form-hint">Opcional: anexe a foto ou o print do comprovante para agilizar a conferência.</p>
+      )}
+      <input
+        id={inputId}
+        type="file"
+        accept="image/*"
+        className="sr-only"
+        onChange={onPick}
+        disabled={state === 'sending'}
+      />
+      <label htmlFor={inputId} className={`btn btn-secondary btn-block${state === 'sending' ? ' is-disabled' : ''}`}>
+        {state === 'sending' ? 'Enviando comprovante…' : sent ? 'Enviar outro comprovante' : 'Anexar comprovante do Pix'}
+      </label>
+      {error && (
+        <p className="field-error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }

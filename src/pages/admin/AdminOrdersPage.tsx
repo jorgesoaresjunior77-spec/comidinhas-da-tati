@@ -126,6 +126,7 @@ export function AdminOrdersPage() {
                     <span className="price">{formatBRL(o.total_cents)}</span>
                     <span className={`badge badge-${o.status}`}>{ORDER_STATUS_LABEL[o.status]}</span>
                     <span className={`badge badge-pay-${o.payment_status}`}>{PAYMENT_STATUS_LABEL[o.payment_status]}</span>
+                    {o.payment_receipt_path && <span className="badge">Comprovante anexado</span>}
                   </div>
                 </Link>
               </li>

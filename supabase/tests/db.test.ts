@@ -421,3 +421,65 @@ describe('limite de pedidos (anti-spam)', () => {
     }
   })
 })
+
+describe('comprovante do Pix', () => {
+  const day = async () => (await one<{ d: string }>(`select (public.store_now()::date + 4)::text as d`)).d
+
+  async function pixOrder(start: string) {
+    await db.query(
+      `update public.store_settings set pix_key_type = 'random', pix_key = '00000000-0000-4000-8000-000000000000' where id = 1`,
+    )
+    const date = await day()
+    return anon(() => createOrder({ date, start, method: 'pix_key', items: [{ product_id: pTorta, quantity: 1 }] }))
+  }
+  const upload = (name: string) =>
+    anon(() => db.query(`insert into storage.objects (bucket_id, name) values ('payment-receipts', $1)`, [name]))
+  const attach = (code: string, token: string, path: string) =>
+    anon(() => db.query<{ s: string }>(`select public.customer_attach_receipt($1, $2, $3) as s`, [code, token, path]))
+
+  it('cliente envia só para a pasta do próprio pedido e não lê os arquivos', async () => {
+    const r = await pixOrder('08:00')
+    const path = `${r.access_token}/${crypto.randomUUID()}.jpg`
+    await upload(path)
+    // Pasta de outro pedido (token inventado) e nome fora do padrão são recusados.
+    await expect(upload(`${crypto.randomUUID()}/${crypto.randomUUID()}.jpg`)).rejects.toThrow(/row-level security/)
+    await expect(upload(`${r.access_token}/../x.jpg`)).rejects.toThrow(/row-level security/)
+    const seen = await anon(() =>
+      db.query(`select name from storage.objects where bucket_id = 'payment-receipts'`),
+    )
+    expect(seen.rows).toHaveLength(0)
+
+    const s = await attach(r.code, r.access_token, path)
+    expect(s.rows[0]!.s).toBe('customer_reports_paid')
+    const pub = await anon(() =>
+      one<{ r: { has_receipt: boolean; payment_status: string } }>(`select public.get_order_public($1, $2) as r`, [
+        r.code,
+        r.access_token,
+      ]),
+    )
+    expect(pub.r.has_receipt).toBe(true)
+    expect(pub.r.payment_status).toBe('customer_reports_paid') // não confirma sozinho
+
+    const adm = await admin(() =>
+      one<{ p: string }>(`select payment_receipt_path as p from public.orders where code = $1`, [r.code]),
+    )
+    expect(adm.p).toBe(path)
+  })
+
+  it('recusa arquivo inexistente, token errado e pedido com pagamento confirmado', async () => {
+    const r = await pixOrder('08:30')
+    await expect(attach(r.code, r.access_token, `${r.access_token}/${crypto.randomUUID()}.jpg`)).rejects.toThrow(
+      'RECEIPT_NOT_FOUND',
+    )
+    await expect(attach(r.code, crypto.randomUUID(), 'x')).rejects.toThrow('ORDER_NOT_FOUND')
+    await admin(() => db.query(`update public.orders set payment_status = 'confirmed' where code = $1`, [r.code]))
+    await expect(upload(`${r.access_token}/${crypto.randomUUID()}.jpg`)).rejects.toThrow(/row-level security/)
+    await expect(attach(r.code, r.access_token, 'x')).rejects.toThrow('RECEIPT_NOT_ALLOWED')
+  })
+
+  it('no máximo 5 arquivos por pedido', async () => {
+    const r = await pixOrder('09:00')
+    for (let i = 0; i < 5; i++) await upload(`${r.access_token}/${crypto.randomUUID()}.png`)
+    await expect(upload(`${r.access_token}/${crypto.randomUUID()}.png`)).rejects.toThrow(/row-level security/)
+  })
+})

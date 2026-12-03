@@ -5,7 +5,7 @@
 import { supabase } from '../../lib/supabase';
 import type { OrderStatus, PaymentMethod, PaymentStatus, PixKeyType } from '../../types/domain';
 import { PRODUCT_IMAGES_BUCKET } from '../catalog/catalogApi';
-import { resizeImage } from './imageResize';
+import { resizeImage } from '../../lib/imageResize';
 
 const db = () => {
   if (!supabase) throw new Error('SUPABASE_NOT_CONFIGURED');
@@ -45,6 +45,8 @@ export interface AdminOrder {
   payment_confirmed_at: string | null;
   cancelled_at: string | null;
   created_at: string;
+  payment_receipt_path: string | null;
+  payment_receipt_at: string | null;
   order_items: AdminOrderItem[];
 }
 
@@ -81,6 +83,13 @@ export async function listOrders(filter: OrderFilter, search = ''): Promise<Admi
 
 export async function getOrder(id: string): Promise<AdminOrder | null> {
   return run(db().from('orders').select(ORDER_COLUMNS).eq('id', id).maybeSingle()) as Promise<AdminOrder | null>;
+}
+
+/** Link temporário (1 h) para ver o comprovante do Pix: o bucket é privado. */
+export async function receiptUrl(path: string): Promise<string> {
+  const { data, error } = await db().storage.from('payment-receipts').createSignedUrl(path, 3600);
+  if (error) throw error;
+  return data.signedUrl;
 }
 
 export async function setOrderStatus(id: string, status: OrderStatus): Promise<void> {

@@ -1,5 +1,5 @@
 /**
- * Reduz a foto no navegador antes do envio (até 1600 px, JPEG 85%).
+ * Reduz a foto no navegador antes do envio (padrão: até 1600 px, JPEG 85%).
  * Fotos de celular costumam ter 3–8 MB; assim o cardápio carrega rápido e
  * cabe no limite de 5 MB do Storage.
  */

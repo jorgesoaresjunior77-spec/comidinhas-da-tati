@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { EmptyState } from '../../components/EmptyState';
 import { LoadError, Loading } from '../../components/LoadError';
-import { getOrder, setOrderStatus, setPaymentStatus, type AdminOrder } from '../../features/admin/adminApi';
+import { getOrder, receiptUrl, setOrderStatus, setPaymentStatus, type AdminOrder } from '../../features/admin/adminApi';
 import { adminErrorMessage, orderActions, paymentActions } from '../../features/admin/adminLogic';
 import { formatDayLong, formatPhone } from '../../features/checkout/checkoutLogic';
 import { formatBRL } from '../../lib/money';
@@ -122,6 +122,7 @@ function OrderDetail({ order, reload }: { order: AdminOrder; reload: () => void 
               </dd>
             </div>
           </dl>
+          {order.payment_receipt_path && <ReceiptView path={order.payment_receipt_path} at={order.payment_receipt_at} />}
           {order.payment_method === 'pix_key' && order.payment_status !== 'confirmed' && (
             <p className="form-hint">
               Confira no extrato do banco um Pix de <strong>{formatBRL(order.total_cents)}</strong> antes de confirmar.
@@ -186,5 +187,23 @@ function OrderDetail({ order, reload }: { order: AdminOrder; reload: () => void 
         </div>
       </section>
     </>
+  );
+}
+
+/** Comprovante enviado pelo cliente (bucket privado, link temporário). */
+function ReceiptView({ path, at }: { path: string; at: string | null }) {
+  const url = useAsync(() => receiptUrl(path), [path]);
+  return (
+    <div className="receipt-view">
+      <h3 className="h-small">Comprovante enviado pelo cliente{at ? ` · ${dateTime(at)}` : ''}</h3>
+      {url.status === 'loading' && <p role="status">Carregando comprovante…</p>}
+      {url.status === 'error' && <LoadError onRetry={url.reload} what="o comprovante" />}
+      {url.status === 'success' && (
+        <a href={url.data} target="_blank" rel="noopener noreferrer" title="Abrir em tamanho real">
+          <img src={url.data} alt="Comprovante do Pix enviado pelo cliente" className="receipt-image" />
+        </a>
+      )}
+      <p className="form-hint">O comprovante ajuda, mas confira o valor no extrato antes de confirmar.</p>
+    </div>
   );
 }

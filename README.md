@@ -134,6 +134,10 @@ Fotos dos produtos: envie pelo painel (*Cardápio → produto → Fotos*). Sem f
   lista pedidos de outras pessoas.
 - "Já fiz o Pix" (`customer_report_pix_paid`) só muda para *Aguardando conferência do
   pagamento*. Confirmar pagamento é ação manual de um administrador.
+- **Comprovante do Pix:** o cliente anexa foto/print na página do pedido. Vai para o bucket
+  **privado** `payment-receipts`, na pasta do próprio pedido (até 5 arquivos, 5 MB, só imagem);
+  o cliente não lista nem lê arquivos. O painel mostra a imagem no detalhe do pedido por link
+  temporário. Anexar também marca *Aguardando conferência*, nunca *Confirmado*.
 - Cancelar um pedido devolve o estoque reservado; ajustes manuais ficam no histórico
   (`stock_movements`).
 
