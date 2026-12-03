@@ -20,7 +20,7 @@ export function Layout() {
         </a>
         <div className="container">
           <Link to="/" className="brand-link" aria-label={`${brand.name} — início`}>
-            {brand.logoSrc ? <img src={brand.logoSrc} alt={brand.storeName} width={60} height={59} /> : brand.name}
+            {brand.logoSrc ? <img src={brand.logoSrc} alt={brand.storeName} width={88} height={86} /> : brand.name}
           </Link>
           <nav className="site-nav" aria-label="Principal">
             <NavLink to="/cardapio">Cardápio</NavLink>
@@ -42,6 +42,7 @@ export function Layout() {
         <div className="container footer-grid">
           <div>
             <strong className="footer-brand">{brand.name}</strong>
+            <span className="footer-script">Comida de casa, feita com carinho</span>
             <span>{brand.storeName} · pedidos para retirada no local</span>
           </div>
           <ul className="footer-contacts">

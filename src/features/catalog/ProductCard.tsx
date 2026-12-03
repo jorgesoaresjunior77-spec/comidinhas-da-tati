@@ -33,6 +33,13 @@ export function ProductCard({ product }: { product: Product }) {
           <Link to={href}>{product.name}</Link>
         </h3>
         {product.description && <p className="product-desc">{product.description}</p>}
+        {product.tags.length > 0 && (
+          <ul className="product-tags" aria-label="Destaques">
+            {product.tags.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        )}
         <div className="product-foot">
           <div>
             <div className="price">{formatBRL(product.priceCents)}</div>

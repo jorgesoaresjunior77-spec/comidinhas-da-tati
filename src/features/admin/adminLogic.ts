@@ -148,3 +148,16 @@ export function alertTitle(items: AlertItem[]): string {
   if (pix) parts.push(pix === 1 ? '1 Pix para conferir' : `${pix} Pix para conferir`);
   return parts.join(' e ');
 }
+
+/** "Serve 4, Congelável" → ["Serve 4", "Congelável"]. Até 4 palavras-chave de até 20 caracteres, sem repetir. */
+export function parseTags(raw: string): { tags: string[] } | { error: string } {
+  const tags: string[] = [];
+  for (const part of raw.split(/[,;\n]/)) {
+    const t = part.replace(/\s+/g, ' ').trim();
+    if (!t) continue;
+    if (t.length > 20) return { error: `“${t}” passou de 20 letras. Use algo mais curto.` };
+    if (!tags.some((x) => x.toLowerCase() === t.toLowerCase())) tags.push(t);
+  }
+  if (tags.length > 4) return { error: 'Use no máximo 4 palavras-chave.' };
+  return { tags };
+}

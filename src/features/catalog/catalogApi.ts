@@ -3,7 +3,7 @@ import type { Category, Product } from '../../types/domain';
 import { mapCategory, mapProduct, type DbCategory, type DbProduct } from './catalogLogic';
 
 const PRODUCT_COLUMNS =
-  'id, category_id, name, description, ingredients, price_cents, track_stock, stock_quantity, is_active, sort_order, product_images(storage_path, alt_text, sort_order)';
+  'id, category_id, name, description, ingredients, price_cents, track_stock, stock_quantity, is_active, sort_order, tags, product_images(storage_path, alt_text, sort_order)';
 
 export const PRODUCT_IMAGES_BUCKET = 'product-images';
 

@@ -28,6 +28,8 @@ export interface Product {
   stockAvailable: number | null;
   isActive: boolean;
   sortOrder: number;
+  /** Palavras-chave curtas mostradas no card (ex.: "Serve 4"). */
+  tags: string[];
   images: ProductImage[];
 }
 

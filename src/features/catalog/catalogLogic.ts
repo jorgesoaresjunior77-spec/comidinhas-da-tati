@@ -20,6 +20,7 @@ export interface DbProduct {
   stock_quantity: number;
   is_active: boolean;
   sort_order: number;
+  tags?: string[] | null;
   product_images?: { storage_path: string; alt_text: string; sort_order: number }[] | null;
 }
 
@@ -41,6 +42,7 @@ export function mapProduct(row: DbProduct, publicUrl: (path: string) => string):
     stockAvailable: row.track_stock ? Math.max(0, row.stock_quantity) : null,
     isActive: row.is_active,
     sortOrder: row.sort_order,
+    tags: row.tags ?? [],
     images,
   };
 }

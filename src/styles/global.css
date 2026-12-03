@@ -85,7 +85,8 @@ main {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 68px;
+  min-height: 92px;
+  padding-block: 6px;
 }
 
 .brand-link {
@@ -98,7 +99,7 @@ main {
 }
 
 .brand-link img {
-  height: 60px;
+  height: 80px;
   width: auto;
   display: block;
 }
@@ -317,6 +318,7 @@ main {
 
 .hero-media {
   aspect-ratio: 4 / 3;
+  position: relative;
 }
 
 .hero-media img {
@@ -1490,4 +1492,180 @@ main:focus {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ---------- Toques editoriais (referência de layout) ---------- */
+@media (min-width: 720px) {
+  .site-header .container {
+    min-height: 100px;
+  }
+  .brand-link img {
+    height: 88px;
+  }
+}
+
+.overline {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-primary-strong);
+  margin: 0 0 4px;
+}
+
+/* Selo redondo sobre a foto da capa */
+.seal {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background: var(--color-surface-soft);
+  color: var(--color-heading);
+  box-shadow: 0 4px 14px rgb(90 34 32 / 0.25), inset 0 0 0 4px var(--color-surface-soft), inset 0 0 0 5px var(--color-primary);
+  display: grid;
+  place-content: center;
+  text-align: center;
+  line-height: 1;
+  transform: rotate(-8deg);
+}
+
+.seal-small {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.seal-script {
+  font-family: var(--font-brand);
+  font-size: 24px;
+  color: var(--color-primary-strong);
+  margin-top: 2px;
+}
+
+.seal-heart {
+  font-size: 13px;
+  color: var(--color-primary);
+  margin-top: 2px;
+}
+
+/* Faixa de informações rápidas */
+.quick-info {
+  background: var(--color-surface-soft);
+  border: 1px solid var(--color-sand);
+  border-radius: var(--radius-md);
+  padding: 6px 16px;
+  margin-bottom: 24px;
+}
+
+.quick-info ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.quick-info li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 4px;
+  font-size: 14px;
+  color: var(--color-text);
+}
+
+.quick-info li:nth-child(n + 3) {
+  border-top: 1px dashed var(--color-sand);
+}
+
+.quick-info svg {
+  flex: none;
+  color: var(--color-primary-strong);
+}
+
+.quick-info strong {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-heading);
+}
+
+@media (min-width: 720px) {
+  .quick-info ul {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .quick-info li:nth-child(n + 3) {
+    border-top: 0;
+  }
+  .quick-info li + li {
+    border-left: 1px dashed var(--color-sand);
+    padding-left: 14px;
+  }
+}
+
+/* Palavras-chave dos produtos */
+.product-tags {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 0;
+  font-size: 12.5px;
+  font-style: italic;
+  color: var(--color-primary-strong);
+}
+
+.product-tags li:not(:last-child)::after {
+  content: '·';
+  margin: 0 7px;
+  font-style: normal;
+}
+
+.product-tags-lg {
+  font-size: 15px;
+  margin-bottom: 14px;
+}
+
+/* Onde retirar + mapa */
+.where-address {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.where-address svg {
+  flex: none;
+  color: var(--color-primary-strong);
+  margin-top: 2px;
+}
+
+.map-frame {
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--color-sand);
+  aspect-ratio: 16 / 10;
+  margin-bottom: 12px;
+  background: var(--color-surface-soft);
+}
+
+.map-frame iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+.where .btn {
+  margin-bottom: 12px;
+}
+
+.footer-script {
+  font-family: var(--font-brand);
+  font-size: 20px;
+  color: var(--color-sand);
 }

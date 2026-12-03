@@ -97,6 +97,13 @@ function ProductDetail({ product, categoryName }: { product: Product; categoryNa
           <span className={`stock-badge${av.soldOut ? ' out' : ''}`}>{av.label}</span>
 
           {product.description && <p className="product-text">{product.description}</p>}
+          {product.tags.length > 0 && (
+            <ul className="product-tags product-tags-lg" aria-label="Destaques">
+              {product.tags.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          )}
           {product.ingredients && (
             <section aria-labelledby="ingredientes">
               <h2 id="ingredientes" className="h-small">

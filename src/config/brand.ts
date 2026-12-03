@@ -10,6 +10,10 @@ export const brand = {
   /** Foto da capa da página inicial em /public. */
   heroImageSrc: './tati.jpg' as string | null,
   heroImageAlt: 'Tati, de dólmã preto, finalizando uma pizza na cozinha',
+  /** Linha curta acima do título da capa. */
+  overline: 'Caseiro · Prático · Delicioso',
+  /** Horários de retirada mostrados na página inicial. Mantenha igual à Agenda do painel. */
+  pickupHoursText: '9h às 11h30 e 14h às 18h30',
   tagline: 'Para você que aprecia uma boa refeição mas não tem tempo para fazer, temos a solução perfeita!',
   contact: {
     whatsappDisplay: '(51) 99979-8142',
@@ -19,5 +23,7 @@ export const brand = {
     instagramUrl: 'https://www.instagram.com/armazemdatati/',
     address: 'R. Antônio de Souza Neto, 1331, Bairro Carneiros',
     mapsUrl: 'https://www.google.com/maps/search/?api=1&query=R.%20Ant%C3%B4nio%20de%20Souza%20Neto%2C%201331%2C%20Carneiros',
+    /** Mapa incorporado na página inicial (não precisa de chave de API). */
+    mapsEmbedUrl: 'https://maps.google.com/maps?q=R.%20Ant%C3%B4nio%20de%20Souza%20Neto%2C%201331%2C%20Carneiros&z=16&output=embed',
   },
 } as const;

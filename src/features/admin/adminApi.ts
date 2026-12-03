@@ -220,6 +220,7 @@ export interface AdminProduct {
   stock_quantity: number;
   is_active: boolean;
   sort_order: number;
+  tags: string[];
   product_images: AdminProductImage[];
 }
 

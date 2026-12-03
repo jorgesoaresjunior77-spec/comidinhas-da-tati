@@ -18,7 +18,7 @@ import {
   type AdminProduct,
   type ProductInput,
 } from '../../features/admin/adminApi';
-import { adminErrorMessage } from '../../features/admin/adminLogic';
+import { adminErrorMessage, parseTags } from '../../features/admin/adminLogic';
 import { centsToInput, parseBRL } from '../../lib/money';
 import { useAsync } from '../../lib/useAsync';
 
@@ -84,6 +84,7 @@ function ProductForm({
   const [price, setPrice] = useState(product ? centsToInput(product.price_cents) : '');
   const [description, setDescription] = useState(product?.description ?? '');
   const [ingredients, setIngredients] = useState(product?.ingredients ?? '');
+  const [tagsText, setTagsText] = useState((product?.tags ?? []).join(', '));
   const [trackStock, setTrackStock] = useState(product?.track_stock ?? true);
   const [initialStock, setInitialStock] = useState('0');
   const [isActive, setIsActive] = useState(product?.is_active ?? false);
@@ -103,6 +104,8 @@ function ProductForm({
     if (!product && trackStock && (!Number.isInteger(stock) || stock < 0)) errs.stock = 'Número inteiro, 0 ou mais.';
     const order = Number(sortOrder);
     if (!Number.isInteger(order)) errs.sort = 'Número inteiro.';
+    const parsedTags = parseTags(tagsText);
+    if ('error' in parsedTags) errs.tags = parsedTags.error;
     setErrors(errs);
     if (Object.keys(errs).length) return;
 
@@ -112,6 +115,7 @@ function ProductForm({
       price_cents: priceCents!,
       description: description.trim(),
       ingredients: ingredients.trim(),
+      tags: 'tags' in parsedTags ? parsedTags.tags : [],
       track_stock: trackStock,
       is_active: isActive,
       sort_order: order,
@@ -172,6 +176,21 @@ function ProductForm({
       <label className="field">
         <span>Ingredientes</span>
         <textarea rows={3} maxLength={2000} value={ingredients} onChange={(e) => setIngredients(e.target.value)} />
+      </label>
+      <label className="field">
+        <span>Palavras-chave do card</span>
+        <input
+          value={tagsText}
+          maxLength={120}
+          placeholder="Serve 4, Congelável, Vai ao forno"
+          aria-invalid={errors.tags ? true : undefined}
+          aria-describedby="tags-hint"
+          onChange={(e) => setTagsText(e.target.value)}
+        />
+        <small id="tags-hint" className="form-hint">
+          Até 4, separadas por vírgula. Aparecem no cardápio para ajudar o cliente a escolher.
+        </small>
+        {errors.tags && <small className="field-error">{errors.tags}</small>}
       </label>
       <div className="field-row">
         <label className="field">

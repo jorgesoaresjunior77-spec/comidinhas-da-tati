@@ -29,6 +29,7 @@ const product = (p: Partial<Product>): Product => ({
   stockAvailable: null,
   isActive: true,
   sortOrder: 0,
+  tags: [],
   images: [],
   ...p,
 });

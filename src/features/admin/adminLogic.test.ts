@@ -3,6 +3,7 @@ import {
   adminErrorMessage,
   localISODate,
   normalizePixKey,
+  parseTags,
   orderActions,
   paymentActions,
   mergeAlerts,
@@ -86,5 +87,16 @@ describe('avisos de pedido novo', () => {
     expect(alertTitle([a('x1', 'order', 't'), a('x2', 'order', 't'), a('x3', 'pix', 't')])).toBe(
       '2 pedidos novos e 1 Pix para conferir',
     );
+  });
+});
+
+describe('parseTags', () => {
+  it('separa por vírgula, limpa espaços e ignora repetidas', () => {
+    expect(parseTags(' Serve 4 ,  Congelável,,serve 4 ')).toEqual({ tags: ['Serve 4', 'Congelável'] });
+    expect(parseTags('')).toEqual({ tags: [] });
+  });
+  it('recusa mais de 4 ou palavra longa demais', () => {
+    expect(parseTags('a, b, c, d, e')).toHaveProperty('error');
+    expect(parseTags('Uma palavra-chave comprida demais')).toHaveProperty('error');
   });
 });
