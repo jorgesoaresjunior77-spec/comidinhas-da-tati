@@ -120,6 +120,10 @@ export function mapOrderError(err: unknown): OrderError {
     const productId = kind === 'item' && e.details && /^[0-9a-f-]{36}$/i.test(e.details) ? e.details : undefined;
     return { kind, message: e.hint || 'Revise o pedido e tente novamente.', productId };
   }
+  if (code === 'RATE_LIMITED') {
+    // Pedido certamente não foi criado: 'payment' não reaproveita a chave de idempotência.
+    return { kind: 'payment', message: e.hint || 'Muitos pedidos em pouco tempo. Aguarde alguns minutos.' };
+  }
   if (err instanceof TypeError || /fetch|network/i.test(code)) {
     return { kind: 'network', message: 'Sem conexão com o servidor. Verifique a internet e tente de novo.' };
   }

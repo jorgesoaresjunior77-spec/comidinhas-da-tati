@@ -1,8 +1,10 @@
-/** Imagem neutra e identificada como provisória, até chegarem as fotos oficiais. */
-export function PlaceholderImage({ label = 'Foto provisória' }: { label?: string }) {
+import { brand } from '../config/brand';
+
+/** Enquanto o produto não tem foto: fundo na cor da marca com o logotipo. */
+export function PlaceholderImage({ label = 'Foto em breve' }: { label?: string }) {
   return (
     <div className="placeholder-image" role="img" aria-label={label}>
-      {label}
+      {brand.logoSrc ? <img src={brand.logoSrc} alt="" loading="lazy" /> : <span>{label}</span>}
     </div>
   );
 }

@@ -9,7 +9,7 @@ export function Layout() {
       <header className="site-header">
         <div className="container">
           <Link to="/" className="brand-link" aria-label={`${brand.name} — início`}>
-            {brand.logoSrc ? <img src={brand.logoSrc} alt={brand.name} /> : brand.name}
+            {brand.logoSrc ? <img src={brand.logoSrc} alt={brand.storeName} width={60} height={59} /> : brand.name}
           </Link>
           <nav className="site-nav" aria-label="Principal">
             <NavLink to="/cardapio">Cardápio</NavLink>
@@ -28,14 +28,35 @@ export function Layout() {
         </div>
       </main>
       <footer className="site-footer">
-        <div className="container">
-          {brand.name} · Pedidos para retirada no local
-          {brand.visualIdentityIsProvisional && (
-            <>
-              {' '}
-              · <span title="Cores, logotipo e fotos ainda serão substituídos pelos oficiais">identidade visual provisória</span>
-            </>
-          )}
+        <div className="container footer-grid">
+          <div>
+            <strong className="footer-brand">{brand.name}</strong>
+            <span>{brand.storeName} · pedidos para retirada no local</span>
+          </div>
+          <ul className="footer-contacts">
+            <li>
+              WhatsApp:{' '}
+              <a href={brand.contact.whatsappUrl} target="_blank" rel="noreferrer">
+                {brand.contact.whatsappDisplay}
+              </a>
+            </li>
+            <li>
+              Instagram:{' '}
+              <a href={brand.contact.instagramUrl} target="_blank" rel="noreferrer">
+                {brand.contact.instagramHandle}
+              </a>
+            </li>
+            <li>
+              Retirada:{' '}
+              <a
+                href={brand.contact.mapsUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {brand.contact.address}
+              </a>
+            </li>
+          </ul>
         </div>
       </footer>
     </div>

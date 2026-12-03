@@ -34,14 +34,15 @@ export function HomePage() {
       <section className="hero">
         <div className="hero-media">
           {brand.heroImageSrc ? (
-            <img src={brand.heroImageSrc} alt="" />
+            <img src={brand.heroImageSrc} alt={brand.heroImageAlt} />
           ) : (
             <PlaceholderImage label="Imagem de capa provisória" />
           )}
         </div>
         <div className="hero-body">
-          <h1>{brand.name}</h1>
-          <p>Escolha suas comidinhas, agende o horário e retire no local.</p>
+          <h1 className="hero-title">{brand.name}</h1>
+          <p>{brand.tagline}</p>
+          <p className="hero-sub">Escolha no cardápio, agende o horário e retire no {brand.storeName}.</p>
           <Link to="/cardapio" className="btn">
             Ver cardápio
           </Link>
@@ -58,6 +59,20 @@ export function HomePage() {
           <li>Pague por Pix (copiando a chave) ou na retirada.</li>
           <li>Acompanhe o status e retire no horário combinado.</li>
         </ol>
+      </section>
+
+      <section className="card" aria-labelledby="onde">
+        <h2 id="onde">Onde retirar</h2>
+        <p>
+          {brand.storeName} · {brand.contact.address}
+        </p>
+        <p>
+          Dúvidas? Fale pelo WhatsApp{' '}
+          <a href={brand.contact.whatsappUrl} target="_blank" rel="noreferrer">
+            {brand.contact.whatsappDisplay}
+          </a>
+          .
+        </p>
       </section>
     </>
   );

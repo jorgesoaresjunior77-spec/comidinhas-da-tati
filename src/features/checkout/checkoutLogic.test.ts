@@ -63,6 +63,12 @@ describe('groupSlots', () => {
 });
 
 describe('mapOrderError', () => {
+  it('limite de pedidos mostra o texto do banco e gera nova chave', () => {
+    const e = mapOrderError({ message: 'RATE_LIMITED', hint: 'Aguarde um pouco.' });
+    expect(e).toEqual({ kind: 'payment', message: 'Aguarde um pouco.' });
+    expect(shouldKeepIdempotencyKey(e)).toBe(false);
+  });
+
   it('usa o texto do banco e identifica o produto', () => {
     const id = '11111111-2222-4333-8444-555555555555';
     expect(mapOrderError({ message: 'OUT_OF_STOCK', hint: 'Só restam 1 unidade(s) de Bolo.', details: id })).toEqual({

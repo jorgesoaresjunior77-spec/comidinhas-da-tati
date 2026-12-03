@@ -26,7 +26,7 @@ export function ProductCard({ product }: { product: Product }) {
   return (
     <article className={`product-card${av.soldOut ? ' is-sold-out' : ''}`}>
       <Link to={href} className="product-media" tabIndex={-1} aria-hidden="true">
-        {cover ? <img src={cover.url} alt="" loading="lazy" /> : <PlaceholderImage label="Sem foto" />}
+        {cover ? <img src={cover.url} alt="" loading="lazy" /> : <PlaceholderImage label="Foto em breve" />}
       </Link>
       <div className="product-body">
         <h3>

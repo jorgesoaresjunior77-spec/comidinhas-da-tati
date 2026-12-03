@@ -9,7 +9,13 @@ retirada, e painel administrativo. Projeto criado e mantido pela Mais Criative.
 > O Pix é exclusivamente por chave cadastrada para o cliente copiar. Não há gateway,
 > API bancária, QR Code dinâmico, webhook nem confirmação automática.
 
-## Estado atual — Etapas 6 e 7 concluídas
+## Estado atual — site publicado com cardápio de exemplo
+
+Endereço: https://jorgesoaresjunior77-spec.github.io/comidinhas-da-tati/
+
+> **Dados de exemplo no ar:** os 29 produtos, preços, descrições e a chave Pix
+> (`00000000-0000-4000-8000-000000000000`, favorecido "Chave de exemplo (não pague)") foram
+> criados como exemplo a pedido do cliente. Troque pelos reais no painel antes de divulgar.
 
 | Etapa | Escopo | Situação |
 |---|---|---|
@@ -17,10 +23,10 @@ retirada, e painel administrativo. Projeto criado e mantido pela Mais Criative.
 | 2 | Supabase: esquema, migrations, RLS, Auth admin, Storage | ✅ projeto `comidinhas-da-tati` criado (plano Free, São Paulo) e migrations aplicadas; 1º administrador cadastrado |
 | 3 | Página inicial, categorias, cardápio, páginas dos alimentos | ✅ lendo do Supabase; aguardando cadastro dos produtos reais |
 | 4 | Carrinho completo, dados do cliente, criação segura de pedidos | ✅ checkout, pedido idempotente e página de acompanhamento |
-| 5 | Agenda de retirada, capacidade por horário, validação no backend | 🟡 pronto e testado; falta a equipe cadastrar os horários reais em *Painel → Agenda* |
-| 6 | Pix por chave copiável + pagamento presencial, conferência manual | ✅ falta cadastrar a chave Pix real em *Painel → Pix* |
+| 5 | Agenda de retirada, capacidade por horário, validação no backend | ✅ todos os dias, 09:00–11:30 e 14:00–18:30, até 3 pedidos a cada 30 min |
+| 6 | Pix por chave copiável + pagamento presencial, conferência manual | ✅ chave de **exemplo**; cadastrar a real em *Painel → Pix* |
 | 7 | Painel: produtos, estoque, pedidos, pagamentos, histórico | ✅ |
-| 8 | Testes integrados, acessibilidade, publicação | ⏳ |
+| 8 | Testes integrados, acessibilidade, publicação | 🟡 publicado no GitHub Pages; limite anti-spam ativo |
 
 ## Rodar localmente
 
@@ -88,15 +94,12 @@ GitHub Pages e evita 404 ao recarregar páginas internas.
 4. *Pix*: cadastre a chave e o nome do favorecido. Sem chave, o cliente só vê "Pagar na retirada".
 5. *Pedidos*: confira os Pix no extrato antes de tocar em "Confirmar Pix recebido".
 
-## Identidade visual (provisória)
+## Identidade visual
 
-Cores e fontes atuais vêm do protótipo de navegação, **não** do manual oficial. Fotos e
-capa usam placeholders identificados. Ao receber os materiais:
+Paleta oficial (`Referencias/PDF Paleta de Cores`) em `src/styles/theme.css`; logotipo e foto em
+`public/` (versões reduzidas de `Referencias/`); contatos e textos em `src/config/brand.ts`.
 
-1. Cores/fontes → `src/styles/theme.css`
-2. Logotipo e capa → coloque em `public/` e aponte em `src/config/brand.ts`
-3. Marque `visualIdentityIsProvisional: false` em `brand.ts`
-4. Fotos dos produtos → serão enviadas pelo painel (Supabase Storage)
+Fotos dos produtos: envie pelo painel (*Cardápio → produto → Fotos*). Sem foto, o card mostra o logotipo.
 
 ## Configurar o Supabase
 
@@ -134,8 +137,8 @@ capa usam placeholders identificados. Ao receber os materiais:
 - Cancelar um pedido devolve o estoque reservado; ajustes manuais ficam no histórico
   (`stock_movements`).
 
-**Pendente conhecido:** `create_order` ainda não tem limite de requisições por cliente
-(anti-spam). Avaliar antes da publicação (ex.: CAPTCHA do Supabase Auth ou Edge Function).
+**Limite anti-spam** (`20261203120000_order_rate_limit.sql`): até 5 pedidos/hora por telefone,
+10/hora por conexão (IP guardado só como hash, apagado em 1 dia) e 60/hora no total.
 
 **Segurança:** tudo com prefixo `VITE_` vai para o navegador. Só a URL e a chave pública
 entram aí, e todo acesso é protegido por RLS. A `service_role` key nunca vai para o
@@ -143,8 +146,8 @@ frontend, para o repositório nem para variáveis do GitHub Actions deste build.
 
 ## Publicação no GitHub Pages
 
-O workflow `.github/workflows/deploy.yml` roda testes, gera o build e publica a cada push
-na branch `main`.
+O workflow `.github/workflows/deploy.yml` roda testes e build a cada push na `main`. A
+publicação é manual: *Actions → Deploy GitHub Pages → Run workflow* (ou `gh workflow run deploy.yml`).
 
 1. No repositório: *Settings → Pages → Source: GitHub Actions*.
 2. *Settings → Secrets and variables → Actions → Variables*: crie `VITE_SUPABASE_URL` e

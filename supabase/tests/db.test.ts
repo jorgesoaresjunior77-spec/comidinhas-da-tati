@@ -48,6 +48,7 @@ interface OrderInput {
   date?: string
   start?: string
   method?: 'pix_key' | 'pay_at_pickup'
+  phone?: string
   items: { product_id: string; quantity: number; notes?: string }[]
 }
 
@@ -57,7 +58,8 @@ async function createOrder(input: OrderInput): Promise<OrderResult> {
     [
       input.key ?? crypto.randomUUID(),
       'Cliente Teste',
-      '(11) 91234-5678',
+      // Telefone diferente por pedido para não esbarrar no limite por telefone.
+      input.phone ?? `(11) 9${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`,
       null,
       input.date ?? tomorrow,
       input.start ?? '12:00',
@@ -145,6 +147,14 @@ describe('RLS e permissões', () => {
   })
 
   it('funções internas não são executáveis pelo cliente', async () => {
+    await expect(
+      anon(() =>
+        db.query(
+          `select public._create_order_impl(gen_random_uuid(), 'a', '1', null, current_date, '10:00', 'pay_at_pickup', '[]')`,
+        ),
+      ),
+    ).rejects.toThrow(/permission denied/)
+    await expect(anon(() => db.query('select * from public.order_rate_log'))).rejects.toThrow(/permission denied/)
     await expect(anon(() => db.query(`select * from public.validate_pickup_slot(current_date, '10:00')`))).rejects.toThrow(
       /permission denied/,
     )
@@ -165,7 +175,7 @@ describe('criação de pedido', () => {
   it('calcula o total no banco, reserva estoque e guarda o snapshot', async () => {
     const before = await stockOf(pBolo)
     const r = await anon(() =>
-      createOrder({ start: '09:00', items: [{ product_id: pBolo, quantity: 2, notes: 'sem açúcar' }, { product_id: pTorta, quantity: 1 }] }),
+      createOrder({ start: '09:00', phone: '(11) 91234-5678', items: [{ product_id: pBolo, quantity: 2, notes: 'sem açúcar' }, { product_id: pTorta, quantity: 1 }] }),
     )
     expect(r.total_cents).toBe(2 * 1250 + 3000)
     expect(r.code).toMatch(/^[0-9A-F]{6}$/)
@@ -363,5 +373,51 @@ describe('painel: estoque e status', () => {
     )
     expect(m).toEqual({ delta: 10, reason: 'manual_adjust', created_by: ADMIN })
     expect(await stockOf(pBolo)).toBe(before + 10)
+  })
+})
+
+describe('limite de pedidos (anti-spam)', () => {
+  // Outro dia, para não disputar vagas com os testes anteriores.
+  const day = async () => (await one<{ d: string }>(`select (public.store_now()::date + 3)::text as d`)).d
+
+  it('até 5 pedidos por hora por telefone; reenvio não conta', async () => {
+    await db.query('delete from public.order_rate_log')
+    const date = await day()
+    const phone = '(21) 98888-7777'
+    const item = [{ product_id: pTorta, quantity: 1 }]
+    let key = ''
+    for (const start of ['08:00', '08:30', '09:00', '09:30', '10:00']) {
+      key = crypto.randomUUID()
+      await anon(() => createOrder({ key, phone, date, start, items: item }))
+    }
+    const again = await anon(() => createOrder({ key, phone, date, start: '10:00', items: item }))
+    expect(again.duplicate).toBe(true)
+    await expect(anon(() => createOrder({ phone, date, start: '10:30', items: item }))).rejects.toThrow('RATE_LIMITED')
+    // Outro telefone segue normal.
+    await anon(() => createOrder({ date, start: '10:30', items: item }))
+    await db.query('delete from public.order_rate_log')
+  })
+
+  it('até 10 pedidos por hora pela mesma conexão, com IP guardado só como hash', async () => {
+    await db.query('delete from public.order_rate_log')
+    const date = await day()
+    const headers = JSON.stringify({ 'x-forwarded-for': '203.0.113.7, 10.0.0.1' })
+    await db.query(`select set_config('request.headers', $1, false)`, [headers])
+    try {
+      await anon(() => createOrder({ date, start: '11:00', items: [{ product_id: pTorta, quantity: 1 }] }))
+      const row = await one<{ ip_hash: string }>('select ip_hash from public.order_rate_log')
+      expect(row.ip_hash).toMatch(/^[0-9a-f]{32}$/)
+      expect(row.ip_hash).not.toContain('203.0.113.7')
+      await db.query(
+        `insert into public.order_rate_log (ip_hash, phone) select $1, '0' from generate_series(1, 9)`,
+        [row.ip_hash],
+      )
+      await expect(
+        anon(() => createOrder({ date, start: '11:30', items: [{ product_id: pTorta, quantity: 1 }] })),
+      ).rejects.toThrow('RATE_LIMITED')
+    } finally {
+      await db.query(`select set_config('request.headers', '', false)`)
+      await db.query('delete from public.order_rate_log')
+    }
   })
 })
