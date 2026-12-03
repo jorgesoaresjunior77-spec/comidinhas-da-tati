@@ -17,11 +17,11 @@ export function AdminLayout() {
             Início
           </NavLink>
           <NavLink to="/admin/pedidos">Pedidos</NavLink>
-          <NavLink to="/admin/cardapio">Cardápio</NavLink>
-          <NavLink to="/admin/agenda">Agenda</NavLink>
-          <NavLink to="/admin/imagens">Imagens</NavLink>
-          <NavLink to="/admin/eventos">Eventos</NavLink>
-          <NavLink to="/admin/pix">Pix</NavLink>
+          <NavLink to="/admin/cardapio">Produtos</NavLink>
+          <NavLink to="/admin/imagens">Imagens e banners</NavLink>
+          <NavLink to="/admin/eventos">Espaço para eventos</NavLink>
+          <NavLink to="/admin/agenda">Horários de retirada</NavLink>
+          <NavLink to="/admin/pix">Chave Pix</NavLink>
         </nav>
         <div className="admin-user">
           {alerts.soundOn ? (

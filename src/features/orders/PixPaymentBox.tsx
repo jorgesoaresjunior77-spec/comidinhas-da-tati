@@ -143,7 +143,8 @@ export function PixPaymentBox({ order, token, onChanged }: { order: PublicOrder;
 
 /** Foto/print do comprovante do Pix: vai direto para a Tati, no pedido. */
 function ReceiptUpload({ order, token, onChanged }: { order: PublicOrder; token: string; onChanged: () => void }) {
-  const inputId = useId();
+  const cameraId = useId();
+  const fileId = useId();
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
   const [error, setError] = useState<string | null>(null);
 
@@ -178,19 +179,24 @@ function ReceiptUpload({ order, token, onChanged }: { order: PublicOrder; token:
           Comprovante enviado ✓ A Tati vai conferir junto com o extrato.
         </p>
       ) : (
-        <p className="form-hint">Opcional: anexe a foto ou o print do comprovante para agilizar a conferência.</p>
+        <p className="form-hint">Anexe o comprovante: tire uma foto agora ou escolha o print/arquivo de imagem.</p>
       )}
-      <input
-        id={inputId}
-        type="file"
-        accept="image/*"
-        className="sr-only"
-        onChange={onPick}
-        disabled={state === 'sending'}
-      />
-      <label htmlFor={inputId} className={`btn btn-secondary btn-block${state === 'sending' ? ' is-disabled' : ''}`}>
-        {state === 'sending' ? 'Enviando comprovante…' : sent ? 'Enviar outro comprovante' : 'Anexar comprovante do Pix'}
-      </label>
+      <input id={cameraId} type="file" accept="image/*" capture="environment" className="sr-only" onChange={onPick} disabled={state === 'sending'} />
+      <input id={fileId} type="file" accept="image/*" className="sr-only" onChange={onPick} disabled={state === 'sending'} />
+      {state === 'sending' ? (
+        <p className="form-hint" role="status">
+          Enviando comprovante…
+        </p>
+      ) : (
+        <div className="receipt-buttons">
+          <label htmlFor={cameraId} className="btn btn-secondary">
+            📷 Tirar foto
+          </label>
+          <label htmlFor={fileId} className="btn btn-secondary">
+            📎 {sent ? 'Enviar outro' : 'Escolher arquivo'}
+          </label>
+        </div>
+      )}
       {error && (
         <p className="field-error" role="alert">
           {error}

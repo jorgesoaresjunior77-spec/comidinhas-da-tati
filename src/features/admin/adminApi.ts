@@ -459,6 +459,76 @@ export const addEventDate = async (d: Omit<AdminEventDate, 'id'>) => void (await
 
 export const deleteEventDate = async (id: string) => void (await run(db().from('event_dates').delete().eq('id', id)));
 
+export interface AdminEventSettings {
+  open_weekdays: number[];
+  space_price_cents: number | null;
+  space_price_note: string;
+}
+export const getEventSettings = async () =>
+  run(db().from('event_settings').select('open_weekdays, space_price_cents, space_price_note').eq('id', 1).single()) as Promise<AdminEventSettings>;
+export const updateEventSettings = async (s: Partial<AdminEventSettings>) =>
+  void (await run(db().from('event_settings').update(s).eq('id', 1)));
+
+export interface AdminEventMenuItem {
+  id: string;
+  kind: 'food' | 'drink';
+  name: string;
+  description: string;
+  price_cents: number;
+  unit: string;
+  is_active: boolean;
+  sort_order: number;
+}
+export const listEventMenuItems = async () =>
+  run(db().from('event_menu_items').select('*').order('sort_order').order('name')) as Promise<AdminEventMenuItem[]>;
+export const saveEventMenuItem = async (id: string | null, item: Omit<AdminEventMenuItem, 'id'>) =>
+  void (await run(id ? db().from('event_menu_items').update(item).eq('id', id) : db().from('event_menu_items').insert(item)));
+export const deleteEventMenuItem = async (id: string) => void (await run(db().from('event_menu_items').delete().eq('id', id)));
+
+export interface AdminEventInfoBlock {
+  id: string;
+  title: string;
+  body: string;
+  sort_order: number;
+}
+export const listEventInfoBlocks = async () =>
+  run(db().from('event_info_blocks').select('id, title, body, sort_order').order('sort_order').order('created_at')) as Promise<
+    AdminEventInfoBlock[]
+  >;
+export const saveEventInfoBlock = async (id: string | null, b: Omit<AdminEventInfoBlock, 'id'>) =>
+  void (await run(id ? db().from('event_info_blocks').update(b).eq('id', id) : db().from('event_info_blocks').insert(b)));
+export const deleteEventInfoBlock = async (id: string) => void (await run(db().from('event_info_blocks').delete().eq('id', id)));
+
+export interface AdminEventRequest {
+  id: string;
+  code: string;
+  customer_name: string;
+  customer_phone: string;
+  event_date: string;
+  guests: number | null;
+  with_space: boolean;
+  space_price_cents: number | null;
+  items: { name: string; kind: 'food' | 'drink'; unit: string; unit_price_cents: number; quantity: number }[];
+  total_cents: number;
+  payment_method: 'pix' | 'on_event';
+  notes: string | null;
+  status: 'new' | 'confirmed' | 'cancelled';
+  created_at: string;
+}
+export const listEventRequests = async () =>
+  run(db().from('event_requests').select('*').order('created_at', { ascending: false }).limit(200)) as Promise<AdminEventRequest[]>;
+
+/** Confirma o pedido e marca a data como reservada no calendário (se ainda não estiver). */
+export async function confirmEventRequest(r: AdminEventRequest): Promise<void> {
+  await run(db().from('event_requests').update({ status: 'confirmed' }).eq('id', r.id));
+  const existing = (await run(db().from('event_dates').select('id, status').eq('event_date', r.event_date))) as { id: string; status: string }[];
+  if (existing.some((d) => d.status === 'reserved')) return;
+  for (const d of existing) await run(db().from('event_dates').delete().eq('id', d.id));
+  await run(db().from('event_dates').insert({ event_date: r.event_date, status: 'reserved', note: 'Reservado' }));
+}
+export const setEventRequestStatus = async (id: string, status: AdminEventRequest['status']) =>
+  void (await run(db().from('event_requests').update({ status }).eq('id', id)));
+
 // ---------- Agenda e configurações ----------
 export interface PickupWindow {
   id: string;

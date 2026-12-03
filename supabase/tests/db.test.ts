@@ -615,3 +615,88 @@ describe('descontos', () => {
     await db.query('update public.products set discount_percent = null where id = $1', [pTorta])
   })
 })
+
+describe('reserva do espaço', () => {
+  const dayPlus = async (n: number) => (await one<{ d: string; w: number }>(
+    `select (public.store_now()::date + $1::int)::text as d, extract(dow from public.store_now()::date + $1::int)::int as w`, [n]))
+  const request = (over: Record<string, unknown> = {}) => {
+    const a = { key: crypto.randomUUID(), name: 'Cliente Evento', phone: `(11) 9${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`,
+      date: '', guests: 30, space: true, items: [] as unknown[], pay: 'pix', notes: null as string | null, ...over }
+    return db.query<{ r: { code: string; total_cents: number; duplicate: boolean } }>(
+      `select public.create_event_request($1, $2, $3, $4, $5, $6, $7, $8, $9) as r`,
+      [a.key, a.name, a.phone, a.date, a.guests, a.space, JSON.stringify(a.items), a.pay, a.notes],
+    ).then((r) => r.rows[0]!.r)
+  }
+  let food: string
+  let drink: string
+
+  beforeAll(async () => {
+    await db.query(`update public.event_settings set space_price_cents = 50000, open_weekdays = '{0,1,2,3,4,5,6}'`)
+    ;({ id: food } = await one<{ id: string }>(`insert into public.event_menu_items (kind, name, price_cents, unit) values ('food', 'Salgados', 4500, 'cento') returning id`))
+    ;({ id: drink } = await one<{ id: string }>(`insert into public.event_menu_items (kind, name, price_cents, unit) values ('drink', 'Refrigerante 2L', 1200, 'unidade') returning id`))
+  })
+
+  it('calcula o total no banco com espaço e itens, e guarda o retrato dos itens', async () => {
+    const { d } = await dayPlus(20)
+    const r = await anon(() => request({ date: d, items: [{ item_id: food, quantity: 2 }, { item_id: drink, quantity: 5 }, { item_id: food, quantity: 1 }] }))
+    expect(r.total_cents).toBe(50000 + 3 * 4500 + 5 * 1200)
+    const row = await one<{ items: { name: string; quantity: number }[]; space_price_cents: number }>(
+      'select items, space_price_cents from public.event_requests where code = $1', [r.code])
+    expect(row.space_price_cents).toBe(50000)
+    expect(row.items.map((i) => [i.name, i.quantity])).toEqual([['Salgados', 3], ['Refrigerante 2L', 5]])
+  })
+
+  it('reenvio com a mesma chave devolve o mesmo pedido', async () => {
+    const { d } = await dayPlus(21)
+    const key = crypto.randomUUID()
+    const a = await anon(() => request({ key, date: d }))
+    const b = await anon(() => request({ key, date: d }))
+    expect([b.code, b.duplicate]).toEqual([a.code, true])
+  })
+
+  it('recusa data reservada, dia fechado e data passada', async () => {
+    const res = await dayPlus(22)
+    await db.query(`insert into public.event_dates (event_date, status) values ($1, 'reserved')`, [res.d])
+    await expect(anon(() => request({ date: res.d }))).rejects.toThrow('DATE_TAKEN')
+
+    const closed = await dayPlus(23)
+    await db.query(`update public.event_settings set open_weekdays = array_remove('{0,1,2,3,4,5,6}'::smallint[], $1::smallint)`, [closed.w])
+    await expect(anon(() => request({ date: closed.d }))).rejects.toThrow('DATE_CLOSED')
+    // Uma data "disponível" cadastrada abre o dia mesmo fechado na semana.
+    await db.query(`insert into public.event_dates (event_date, status) values ($1, 'available')`, [closed.d])
+    await anon(() => request({ date: closed.d }))
+    await db.query(`update public.event_settings set open_weekdays = '{0,1,2,3,4,5,6}'`)
+
+    const past = await dayPlus(-1)
+    await expect(anon(() => request({ date: past.d }))).rejects.toThrow('INVALID_DATE')
+  })
+
+  it('exige espaço ou algum item, e item ativo', async () => {
+    const { d } = await dayPlus(24)
+    await expect(anon(() => request({ date: d, space: false }))).rejects.toThrow('INVALID_ITEMS')
+    await db.query('update public.event_menu_items set is_active = false where id = $1', [drink])
+    await expect(anon(() => request({ date: d, items: [{ item_id: drink, quantity: 1 }] }))).rejects.toThrow('ITEM_UNAVAILABLE')
+    await db.query('update public.event_menu_items set is_active = true where id = $1', [drink])
+    const r = await anon(() => request({ date: d, space: false, items: [{ item_id: drink, quantity: 2 }] }))
+    expect(r.total_cents).toBe(2400)
+  })
+
+  it('limita 3 pedidos por hora por WhatsApp', async () => {
+    const phone = '(31) 97777-6666'
+    for (const n of [30, 31, 32]) {
+      const { d } = await dayPlus(n)
+      await anon(() => request({ phone, date: d }))
+    }
+    const { d } = await dayPlus(33)
+    await expect(anon(() => request({ phone, date: d }))).rejects.toThrow('RATE_LIMITED')
+  })
+
+  it('cliente não lê pedidos de reserva nem altera o cardápio; admin sim', async () => {
+    await expect(anon(() => db.query('select * from public.event_requests'))).rejects.toThrow()
+    await expect(anon(() => db.query(`insert into public.event_menu_items (kind, name, price_cents) values ('food', 'x', 1)`))).rejects.toThrow()
+    const n = await admin(() => one<{ n: number }>('select count(*)::int as n from public.event_requests'))
+    expect(n.n).toBeGreaterThan(0)
+    const vis = await anon(() => db.query(`select 1 from public.event_menu_items`))
+    expect(vis.rows.length).toBe(2)
+  })
+})

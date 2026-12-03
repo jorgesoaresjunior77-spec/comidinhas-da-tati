@@ -18,7 +18,8 @@ import {
   type AdminSiteImage,
 } from '../../features/admin/adminApi';
 import { adminErrorMessage } from '../../features/admin/adminLogic';
-import { PROMO_CATEGORY_ID } from '../../features/catalog/catalogLogic';
+import { discountedPrice } from '../../features/catalog/catalogLogic';
+import { formatBRL } from '../../lib/money';
 import { useAsync } from '../../lib/useAsync';
 
 type Msg = { kind: 'ok' | 'error'; text: string } | null;
@@ -148,51 +149,62 @@ function HeroSection({ hero, busy, act }: { hero: AdminSiteImage | null; busy: b
   );
 }
 
-type LinkGroup = { label: string | null; options: { value: string; label: string }[] };
+type LinkOption = { value: string; label: string; disabled?: boolean };
+type LinkGroup = { label: string | null; options: LinkOption[] };
 
-/** Destinos do banner: cardápio, uma categoria ou um produto. */
+/**
+ * Destinos do banner: cardápio, categoria ou produto. Os produtos vêm em dois
+ * blocos, separados por uma linha: preço normal e com desconto.
+ */
 function linkGroups(categories: AdminCategory[], products: AdminProduct[]): LinkGroup[] {
-  const catName = new Map(categories.map((c) => [c.id, c.name]));
+  const catDiscount = new Map(categories.map((c) => [c.id, c.discount_percent ?? null]));
+  const withPct = products.map((p) => ({ p, pct: p.discount_percent ?? catDiscount.get(p.category_id) ?? null }));
+  const normal = withPct.filter((x) => !x.pct);
+  const promo = withPct.filter((x) => x.pct);
+  const sep = (key: string): LinkOption => ({ value: `sep-${key}`, label: '──────────────', disabled: true });
   return [
     {
       label: null,
       options: [
         { value: '', label: 'Sem link (só imagem)' },
         { value: '/cardapio', label: 'Cardápio completo' },
-        { value: `/cardapio?categoria=${PROMO_CATEGORY_ID}`, label: 'Promoções (todos os produtos com desconto)' },
       ],
     },
-    { label: 'Categoria', options: categories.map((c) => ({ value: `/cardapio?categoria=${c.id}`, label: c.name })) },
+    { label: 'Categorias', options: categories.map((c) => ({ value: `/cardapio?categoria=${c.id}`, label: c.name })) },
     {
-      label: 'Produto',
-      options: products.map((p) => ({
+      label: 'Produtos',
+      options: [
+        ...normal.map(({ p }) => ({ value: `/produto/${p.id}`, label: `${p.name} · ${formatBRL(p.price_cents)}` })),
+        ...(promo.length ? [sep('promo')] : []),
+      ],
+    },
+    {
+      label: 'Produtos com desconto',
+      options: promo.map(({ p, pct }) => ({
         value: `/produto/${p.id}`,
-        label: `${p.name}${p.category_id && catName.has(p.category_id) ? ` (${catName.get(p.category_id)})` : ''}`,
+        label: `${p.name} · ${formatBRL(discountedPrice(p.price_cents, pct))} (-${pct}%)`,
       })),
     },
-  ];
+  ].filter((g) => g.options.length > 0);
 }
 
 function LinkSelect({ groups, value, disabled, onChange }: { groups: LinkGroup[]; value: string; disabled?: boolean; onChange: (v: string) => void }) {
-  const known = groups.some((g) => g.options.some((o) => o.value === value));
+  const known = value === '' || groups.some((g) => g.options.some((o) => o.value === value));
+  const opt = (o: LinkOption) => (
+    <option key={o.value} value={o.value} disabled={o.disabled}>
+      {o.label}
+    </option>
+  );
   return (
     <select value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
       {!known && <option value={value}>Link antigo (removido do cardápio)</option>}
       {groups.map((g) =>
         g.label ? (
           <optgroup key={g.label} label={g.label}>
-            {g.options.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
+            {g.options.map(opt)}
           </optgroup>
         ) : (
-          g.options.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))
+          g.options.map(opt)
         ),
       )}
     </select>
@@ -294,7 +306,7 @@ function BannerSection({
           <h3 className="h-small">Novo banner</h3>
           <div className="field-row">
             <label className="field">
-              <span>Descrição (ex.: “Lasanhas com 10% de desconto”)</span>
+              <span>Descrição (ex.: “Lasanha da semana”)</span>
               <input value={alt} maxLength={200} onChange={(e) => setAlt(e.target.value)} />
             </label>
             <label className="field">

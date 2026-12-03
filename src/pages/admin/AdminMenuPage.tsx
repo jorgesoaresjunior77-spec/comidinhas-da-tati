@@ -66,9 +66,9 @@ export function AdminMenuPage() {
   return (
     <>
       <div className="admin-head">
-        <h1>Cardápio</h1>
-        <Link to="/admin/cardapio/novo" className={`btn btn-small${categories.length === 0 ? ' is-disabled' : ''}`}>
-          Novo produto
+        <h1>Produtos</h1>
+        <Link to="/admin/cardapio/novo" className={`btn${categories.length === 0 ? ' is-disabled' : ''}`}>
+          ＋ Cadastrar produto
         </Link>
       </div>
       {error && (

@@ -275,9 +275,15 @@ export function CheckoutPage() {
             <input type="radio" name="payment" checked={payment === 'pix_key'} onChange={() => setPayment('pix_key')} />
             <span>
               <strong>Pix (chave para copiar)</strong>
-              <small>A chave aparece depois de enviar o pedido. O pagamento é conferido pela equipe.</small>
+              <small>Depois de enviar, você copia a chave e anexa a foto do comprovante.</small>
             </span>
           </label>
+        )}
+        {payment === 'pix_key' && pixAvailable && (
+          <p className="pix-preview">
+            Chave Pix: <code>{info.data.pix_key}</code>
+            {info.data.pix_receiver_name && <small>Favorecido: {info.data.pix_receiver_name}</small>}
+          </p>
         )}
       </section>
 

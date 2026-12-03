@@ -36,6 +36,36 @@ export function AdminDashboardPage() {
   return (
     <>
       <h1>Painel</h1>
+      <nav className="admin-shortcuts" aria-label="Atalhos">
+        <Link to="/admin/cardapio/novo" className="admin-shortcut is-main">
+          <span aria-hidden="true">＋</span>
+          Cadastrar produto
+        </Link>
+        <Link to="/admin/cardapio" className="admin-shortcut">
+          <span aria-hidden="true">🍽️</span>
+          Produtos, preços e descontos
+        </Link>
+        <Link to="/admin/pedidos" className="admin-shortcut">
+          <span aria-hidden="true">🧾</span>
+          Pedidos
+        </Link>
+        <Link to="/admin/imagens" className="admin-shortcut">
+          <span aria-hidden="true">🖼️</span>
+          Imagens e banners
+        </Link>
+        <Link to="/admin/eventos" className="admin-shortcut">
+          <span aria-hidden="true">🎉</span>
+          Espaço para eventos
+        </Link>
+        <Link to="/admin/agenda" className="admin-shortcut">
+          <span aria-hidden="true">🕒</span>
+          Horários de retirada
+        </Link>
+        <Link to="/admin/pix" className="admin-shortcut">
+          <span aria-hidden="true">💠</span>
+          Chave Pix
+        </Link>
+      </nav>
       <div className="stat-grid">
         <Link to="/admin/pedidos?ver=hoje" className="stat">
           <span className="stat-value">{dash.today}</span>

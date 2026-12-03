@@ -1,6 +1,7 @@
 import { supabase } from '../../lib/supabase';
 import type { Category, Product } from '../../types/domain';
 import { mapCategory, mapProduct, type DbCategory, type DbProduct } from './catalogLogic';
+import type { EventDate, EventInfoBlock, EventMenuItem, EventPayment, EventSettings } from '../events/eventsLogic';
 
 const PRODUCT_COLUMNS =
   'id, category_id, name, description, ingredients, price_cents, track_stock, stock_quantity, is_active, sort_order, tags, discount_percent, product_images(storage_path, alt_text, sort_order)';
@@ -102,22 +103,27 @@ export async function fetchBestSellers(products: Product[], limit = 3): Promise<
   return ((data ?? []) as { product_id: string }[]).map((r) => byId.get(r.product_id)).filter((p): p is Product => Boolean(p));
 }
 
-export interface EventDate {
-  id: string;
-  date: string;
-  status: 'reserved' | 'available';
-  note: string;
-}
+export type { EventDate } from '../events/eventsLogic';
 
-/** Texto de apresentação e próximas datas do espaço para eventos. */
-export async function fetchEventInfo(): Promise<{ description: string; dates: EventDate[] }> {
-  if (!supabase) return { description: '', dates: [] };
-  const [t, d] = await Promise.all([
+/** Tudo do espaço para eventos: texto, agenda, dias que abre, valores, cardápio e informações. */
+export async function fetchEventInfo(): Promise<EventInfo> {
+  const empty: EventInfo = {
+    description: '',
+    dates: [],
+    settings: { openWeekdays: [0, 1, 2, 3, 4, 5, 6], spacePriceCents: null, spacePriceNote: '' },
+    menu: [],
+    info: [],
+  };
+  if (!supabase) return empty;
+  const [t, d, st, m, inf] = await Promise.all([
     supabase.from('site_texts').select('body').eq('key', 'event_description').maybeSingle(),
-    supabase.from('event_dates').select('id, event_date, status, note').order('event_date').limit(60),
+    supabase.from('event_dates').select('id, event_date, status, note').order('event_date').limit(400),
+    supabase.from('event_settings').select('open_weekdays, space_price_cents, space_price_note').eq('id', 1).maybeSingle(),
+    supabase.from('event_menu_items').select('id, kind, name, description, price_cents, unit').order('sort_order').order('name'),
+    supabase.from('event_info_blocks').select('id, title, body').order('sort_order').order('created_at'),
   ]);
-  if (t.error) throw t.error;
-  if (d.error) throw d.error;
+  for (const r of [t, d, st, m, inf]) if (r.error) throw r.error;
+  const set = st.data as { open_weekdays: number[]; space_price_cents: number | null; space_price_note: string } | null;
   return {
     description: (t.data as { body: string } | null)?.body ?? '',
     dates: ((d.data ?? []) as { id: string; event_date: string; status: EventDate['status']; note: string }[]).map((r) => ({
@@ -126,5 +132,50 @@ export async function fetchEventInfo(): Promise<{ description: string; dates: Ev
       status: r.status,
       note: r.note,
     })),
+    settings: set
+      ? { openWeekdays: set.open_weekdays, spacePriceCents: set.space_price_cents, spacePriceNote: set.space_price_note }
+      : empty.settings,
+    menu: ((m.data ?? []) as { id: string; kind: 'food' | 'drink'; name: string; description: string; price_cents: number; unit: string }[]).map(
+      (r) => ({ id: r.id, kind: r.kind, name: r.name, description: r.description, priceCents: r.price_cents, unit: r.unit }),
+    ),
+    info: (inf.data ?? []) as EventInfoBlock[],
   };
+}
+
+export interface EventInfo {
+  description: string;
+  dates: EventDate[];
+  settings: EventSettings;
+  menu: EventMenuItem[];
+  info: EventInfoBlock[];
+}
+
+export interface EventRequestInput {
+  idempotencyKey: string;
+  name: string;
+  phone: string;
+  date: string;
+  guests: number | null;
+  withSpace: boolean;
+  items: { item_id: string; quantity: number }[];
+  payment: EventPayment;
+  notes: string;
+}
+
+/** Envia o pedido de reserva; o banco confere a data e calcula o total. */
+export async function createEventRequest(r: EventRequestInput): Promise<{ code: string; total_cents: number }> {
+  if (!supabase) throw new Error('Supabase não configurado');
+  const { data, error } = await supabase.rpc('create_event_request', {
+    p_idempotency_key: r.idempotencyKey,
+    p_customer_name: r.name,
+    p_customer_phone: r.phone,
+    p_event_date: r.date,
+    p_guests: r.guests,
+    p_with_space: r.withSpace,
+    p_items: r.items,
+    p_payment_method: r.payment,
+    p_notes: r.notes,
+  });
+  if (error) throw error;
+  return data as { code: string; total_cents: number };
 }
