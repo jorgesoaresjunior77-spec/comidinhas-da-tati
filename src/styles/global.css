@@ -2475,3 +2475,134 @@ main.is-home {
   max-width: calc(var(--content-max) - 36px);
   margin: 0 auto 24px;
 }
+
+/* ---------- Rodada 5: primeira tela do celular ---------- */
+/* Logo 10% menor que a rodada anterior */
+.site-header.is-overlay .brand-link img {
+  height: 120px;
+}
+@media (min-width: 720px) {
+  .site-header.is-overlay .brand-link img {
+    height: 151px;
+  }
+}
+
+/* Foto mais baixa; o texto sobe até a altura das mãos da Tati */
+.hero-photo {
+  height: 430px;
+  min-height: 0;
+}
+.hero-photo::after {
+  height: 62%;
+  background: linear-gradient(
+    to bottom,
+    rgb(255 250 234 / 0) 0%,
+    rgb(255 250 234 / 0.72) 38%,
+    rgb(255 250 234 / 0.94) 62%,
+    var(--color-bg) 100%
+  );
+}
+.hero-copy {
+  margin-top: -200px;
+}
+.hero-copy .overline {
+  margin-bottom: 2px;
+}
+.hero-copy .hero-title {
+  font-size: clamp(32px, 8.5vw, 52px);
+  margin-bottom: 4px;
+}
+.hero-copy .hero-text {
+  font-size: 14px;
+  line-height: 1.45;
+  margin-bottom: 12px;
+  padding-right: 84px;
+}
+.hero-full {
+  margin-bottom: 18px;
+}
+/* "Ver cardápio" 20% menor */
+.hero-cta {
+  font-size: 13px;
+  padding: 10px 16px;
+  min-height: 38px;
+}
+@media (min-width: 720px) {
+  .hero-photo {
+    height: 520px;
+  }
+  .hero-copy {
+    margin-top: -220px;
+  }
+  .hero-copy .hero-text {
+    font-size: 16px;
+  }
+}
+
+/* Categorias e mais pedidos mais compactos para caber na primeira tela */
+.home-categories {
+  margin-bottom: 14px;
+}
+.home-categories h2,
+.home-best h2 {
+  font-size: 22px;
+  margin-bottom: 8px;
+}
+.category-row {
+  gap: 10px;
+  padding-bottom: 4px;
+}
+.category-item {
+  width: 72px;
+  gap: 6px;
+}
+.category-circle {
+  width: 64px;
+  height: 64px;
+}
+.category-name {
+  font-size: 12px;
+}
+.home-best {
+  margin-bottom: 20px;
+}
+.product-card--tall .product-media {
+  aspect-ratio: 4 / 3;
+}
+/* ajuste fino da primeira tela */
+.hero-photo {
+  height: 390px;
+}
+.hero-photo::after {
+  height: 75%;
+  background: linear-gradient(
+    to bottom,
+    rgb(255 250 234 / 0) 0%,
+    rgb(255 250 234 / 0.8) 38%,
+    rgb(255 250 234 / 0.95) 62%,
+    var(--color-bg) 100%
+  );
+}
+.hero-copy {
+  margin-top: -178px;
+}
+.hero-photo .seal {
+  bottom: -24px;
+}
+.hero-full {
+  margin-bottom: 12px;
+}
+.product-card--tall .product-body {
+  padding: 6px 8px 8px;
+}
+.product-card--tall .product-foot {
+  gap: 4px;
+}
+@media (min-width: 720px) {
+  .hero-photo {
+    height: 520px;
+  }
+  .hero-copy {
+    margin-top: -220px;
+  }
+}

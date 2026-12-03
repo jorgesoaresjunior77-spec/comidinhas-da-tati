@@ -165,18 +165,19 @@ export function HomePage() {
             {brand.name}
           </h1>
           <p className="hero-text">{brand.tagline}</p>
-          <Link to="/cardapio" className="btn">
+          <Link to="/cardapio" className="btn hero-cta">
             Ver cardápio
           </Link>
         </div>
       </section>
 
-      {site.status === 'success' && banners.length > 0 && <PromoBanner banners={banners} />}
-      {site.status === 'success' && banners.length === 0 && isAdmin && <BannerPlaceholder />}
 
       {menu.status === 'success' && <HomeCategories menu={menu.data} />}
 
       {menu.status === 'success' && <BestSellers menu={menu.data} />}
+
+      {site.status === 'success' && banners.length > 0 && <PromoBanner banners={banners} />}
+      {site.status === 'success' && banners.length === 0 && isAdmin && <BannerPlaceholder />}
 
       <EventTeaser cover={site.status === 'success' ? site.data.eventCover : null} />
 
