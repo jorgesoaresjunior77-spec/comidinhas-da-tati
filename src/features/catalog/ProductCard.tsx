@@ -6,7 +6,8 @@ import type { Product } from '../../types/domain';
 import { useCart } from '../cart/CartContext';
 import { availability } from './catalogLogic';
 
-export function ProductCard({ product }: { product: Product }) {
+/** layout "tall": cartão em pé (foto em cima, informações embaixo), usado em vitrines lado a lado. */
+export function ProductCard({ product, layout = 'row' }: { product: Product; layout?: 'row' | 'tall' }) {
   const { lines, dispatch } = useCart();
   const inCart = lines.find((l) => l.productId === product.id)?.quantity ?? 0;
   const av = availability(product, inCart);
@@ -24,7 +25,7 @@ export function ProductCard({ product }: { product: Product }) {
   };
 
   return (
-    <article className={`product-card${av.soldOut ? ' is-sold-out' : ''}`}>
+    <article className={`product-card${layout === 'tall' ? ' product-card--tall' : ''}${av.soldOut ? ' is-sold-out' : ''}`}>
       <Link to={href} className="product-media" tabIndex={-1} aria-hidden="true">
         {cover ? <img src={cover.url} alt="" loading="lazy" /> : <PlaceholderImage label="Foto em breve" />}
       </Link>
@@ -32,8 +33,8 @@ export function ProductCard({ product }: { product: Product }) {
         <h3>
           <Link to={href}>{product.name}</Link>
         </h3>
-        {product.description && <p className="product-desc">{product.description}</p>}
-        {product.tags.length > 0 && (
+        {layout === 'row' && product.description && <p className="product-desc">{product.description}</p>}
+        {layout === 'row' && product.tags.length > 0 && (
           <ul className="product-tags" aria-label="Destaques">
             {product.tags.map((t) => (
               <li key={t}>{t}</li>

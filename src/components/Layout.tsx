@@ -1,7 +1,8 @@
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { brand } from '../config/brand';
 import { useAuth } from '../features/auth/AuthContext';
 import { useCart } from '../features/cart/CartContext';
+import { useAutoUpdate } from '../lib/useAutoUpdate';
 import { LineIcon, WhatsAppIcon } from './LineIcon';
 import { PullToRefresh } from './PullToRefresh';
 
@@ -9,10 +10,12 @@ export function Layout() {
   const { itemCount } = useCart();
   const { session, signOut } = useAuth();
   const navigate = useNavigate();
+  const isHome = useLocation().pathname === '/';
+  useAutoUpdate();
   return (
     <div className="app-shell">
       <PullToRefresh />
-      <header className="site-header">
+      <header className={`site-header${isHome ? ' is-overlay' : ''}`}>
         {/* HashRouter: "#conteudo" mudaria a rota, então o atalho só move o foco. */}
         <a
           className="skip-link"
@@ -50,7 +53,7 @@ export function Layout() {
           </nav>
         </div>
       </header>
-      <main id="conteudo" tabIndex={-1}>
+      <main id="conteudo" tabIndex={-1} className={isHome ? 'is-home' : undefined}>
         <div className="container">
           <Outlet />
         </div>

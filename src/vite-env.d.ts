@@ -9,3 +9,6 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+/** Data/hora da publicação (definida no vite.config.ts). */
+declare const __BUILD_ID__: string;

@@ -69,11 +69,11 @@ function BestSellers({ menu }: { menu: Menu }) {
   return (
     <section className="home-best" aria-labelledby="mais-pedidos">
       <h2 id="mais-pedidos">
-        Mais pedidos <span className="script-accent">da Tati</span>
+        <span className="best-lead">Mais pedidos</span> <span className="script-accent best-accent">da Tati</span>
       </h2>
-      <div className="product-grid">
+      <div className="best-grid">
         {res.data.map((p) => (
-          <ProductCard key={p.id} product={p} />
+          <ProductCard key={p.id} product={p} layout="tall" />
         ))}
       </div>
     </section>
@@ -154,10 +154,12 @@ export function HomePage() {
   return (
     <>
       <SetupNotice />
-      <section className="hero" aria-labelledby="hero-title">
-        {hero && <img className="hero-img" src={hero.src} alt={hero.alt} />}
-        <Seal />
-        <div className="hero-overlay">
+      <section className="hero-full" aria-labelledby="hero-title">
+        <div className="hero-photo">
+          {hero && <img className="hero-img" src={hero.src} alt={hero.alt} />}
+          <Seal />
+        </div>
+        <div className="hero-copy">
           <p className="overline">{brand.overline}</p>
           <h1 id="hero-title" className="hero-title">
             {brand.name}
@@ -178,8 +180,6 @@ export function HomePage() {
 
       <EventTeaser cover={site.status === 'success' ? site.data.eventCover : null} />
 
-      <QuickInfo />
-
       <section className="card" aria-labelledby="como-funciona">
         <h2 id="como-funciona">Como funciona</h2>
         <ol className="steps">
@@ -189,6 +189,8 @@ export function HomePage() {
           <li>Acompanhe o status e retire no horário combinado.</li>
         </ol>
       </section>
+
+      <QuickInfo />
 
       <section className="card where" aria-labelledby="onde">
         <h2 id="onde">Onde retirar</h2>

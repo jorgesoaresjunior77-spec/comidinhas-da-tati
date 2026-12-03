@@ -2270,3 +2270,208 @@ body {
     transform: rotate(360deg);
   }
 }
+
+/* ---------- Rodada 4: capa em tela cheia ---------- */
+.app-shell {
+  overflow-x: clip;
+}
+
+/* Na página inicial o cabeçalho flutua sobre a foto (sem a faixa terracota). */
+.site-header.is-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: transparent;
+  z-index: 20;
+}
+.site-header.is-overlay .container {
+  align-items: flex-start;
+  padding-top: 14px;
+}
+.site-header.is-overlay .brand-link img {
+  height: 134px;
+  width: auto;
+  border-radius: 50%;
+  box-shadow: 0 6px 18px rgb(46 16 15 / 0.35);
+}
+@media (min-width: 720px) {
+  .site-header.is-overlay .brand-link img {
+    height: 168px;
+  }
+}
+.site-header.is-overlay .nav-exit {
+  box-shadow: 0 2px 8px rgb(46 16 15 / 0.3);
+}
+.site-header.is-overlay .cart-pill {
+  box-shadow: 0 2px 8px rgb(46 16 15 / 0.3);
+}
+
+main.is-home {
+  padding-top: 0;
+}
+
+.hero-full {
+  margin-bottom: 24px;
+}
+/* A foto ocupa a largura toda da tela, de cima até o fim da capa. */
+.hero-photo {
+  position: relative;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  height: min(80vh, 640px);
+  min-height: 440px;
+  background: var(--color-sand);
+}
+.hero-photo .hero-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 70% 22%;
+}
+/* Sombra leve no topo (contraste do logo e dos botões) e degradê até o fundo da página. */
+.hero-photo::before,
+.hero-photo::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+}
+.hero-photo::before {
+  top: 0;
+  height: 160px;
+  background: linear-gradient(to bottom, rgb(46 16 15 / 0.35), rgb(46 16 15 / 0));
+}
+.hero-photo::after {
+  bottom: 0;
+  height: 45%;
+  background: linear-gradient(to bottom, rgb(255 250 234 / 0) 0%, rgb(255 250 234 / 0.6) 55%, var(--color-bg) 100%);
+}
+
+/* Selo no canto inferior direito, metade sobre a foto e metade fora. */
+.hero-photo .seal {
+  top: auto;
+  left: auto;
+  right: 18px;
+  bottom: -42px;
+  z-index: 3;
+}
+
+.hero-copy {
+  position: relative;
+  z-index: 2;
+  margin-top: -6px;
+  padding: 0 0 4px;
+}
+.hero-copy .overline {
+  color: var(--color-primary-strong);
+  padding-right: 100px;
+}
+.hero-copy .hero-title {
+  color: var(--color-primary-strong);
+  padding-right: 96px;
+}
+.hero-copy .hero-text {
+  color: var(--color-text);
+  max-width: 560px;
+}
+@media (min-width: 720px) {
+  .hero-photo .seal {
+    right: max(24px, calc(50vw - 480px + 24px));
+  }
+  .hero-copy .hero-title {
+    padding-right: 0;
+  }
+}
+
+/* Mais pedidos: título e 3 cartões em pé, lado a lado */
+.home-best h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.best-lead {
+  font-size: 0.8em;
+}
+.best-accent {
+  font-size: 1.2em;
+}
+.best-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (min-width: 720px) {
+  .best-grid {
+    gap: 16px;
+  }
+}
+.product-card--tall {
+  display: flex;
+  flex-direction: column;
+}
+.product-card--tall .product-media {
+  min-height: 0;
+  aspect-ratio: 1;
+}
+.product-card--tall .product-media .placeholder-image {
+  height: 100%;
+}
+.product-card--tall .product-body {
+  padding: 8px 8px 10px;
+  flex: 1;
+}
+.product-card--tall .product-body h3 {
+  font-size: 13.5px;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+.product-card--tall .product-foot {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.product-card--tall .price {
+  font-size: 14px;
+}
+.product-card--tall .stock-badge {
+  font-size: 10.5px;
+}
+.product-card--tall .btn {
+  width: 100%;
+  padding-inline: 4px;
+  font-size: 12.5px;
+}
+.product-card--tall .in-cart {
+  font-size: 11px;
+}
+@media (min-width: 720px) {
+  .product-card--tall .product-body {
+    padding: 12px;
+  }
+  .product-card--tall .product-body h3 {
+    font-size: 16px;
+  }
+}
+
+/* Linha antes do rodapé sem encostar nas bordas */
+.site-footer {
+  border-top: 0;
+}
+.site-footer::before {
+  content: '';
+  display: block;
+  height: 1px;
+  background: var(--color-line);
+  width: calc(100% - 48px);
+  max-width: calc(var(--content-max) - 36px);
+  margin: 0 auto 24px;
+}
