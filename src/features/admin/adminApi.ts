@@ -1,0 +1,322 @@
+/**
+ * Acesso do painel ao Supabase. Roda com a sessão do administrador: o RLS
+ * (public.is_admin) é quem libera ou bloqueia cada operação.
+ */
+import { supabase } from '../../lib/supabase';
+import type { OrderStatus, PaymentMethod, PaymentStatus, PixKeyType } from '../../types/domain';
+import { PRODUCT_IMAGES_BUCKET } from '../catalog/catalogApi';
+import { resizeImage } from './imageResize';
+
+const db = () => {
+  if (!supabase) throw new Error('SUPABASE_NOT_CONFIGURED');
+  return supabase;
+};
+
+async function run<T>(p: PromiseLike<{ data: T; error: unknown }>): Promise<T> {
+  const { data, error } = await p;
+  if (error) throw error;
+  return data;
+}
+
+// ---------- Pedidos ----------
+export interface AdminOrderItem {
+  id: string;
+  product_name: string;
+  unit_price_cents: number;
+  quantity: number;
+  notes: string | null;
+  line_total_cents: number;
+}
+
+export interface AdminOrder {
+  id: string;
+  code: string;
+  customer_name: string;
+  customer_phone: string;
+  customer_notes: string | null;
+  pickup_date: string;
+  pickup_start: string;
+  pickup_end: string;
+  payment_method: PaymentMethod;
+  payment_status: PaymentStatus;
+  status: OrderStatus;
+  total_cents: number;
+  customer_reported_paid_at: string | null;
+  payment_confirmed_at: string | null;
+  cancelled_at: string | null;
+  created_at: string;
+  order_items: AdminOrderItem[];
+}
+
+const ORDER_COLUMNS = '*, order_items(id, product_name, unit_price_cents, quantity, notes, line_total_cents)';
+
+export type OrderFilter =
+  | { kind: 'open' } // em andamento, por horário de retirada
+  | { kind: 'payment' } // Pix avisado aguardando conferência
+  | { kind: 'date'; date: string }
+  | { kind: 'history'; status?: OrderStatus };
+
+export async function listOrders(filter: OrderFilter, search = ''): Promise<AdminOrder[]> {
+  let q = db().from('orders').select(ORDER_COLUMNS);
+  if (filter.kind === 'open') {
+    q = q.not('status', 'in', '(completed,cancelled)').order('pickup_date').order('pickup_start');
+  } else if (filter.kind === 'payment') {
+    q = q.eq('payment_status', 'customer_reports_paid').order('customer_reported_paid_at');
+  } else if (filter.kind === 'date') {
+    q = q.eq('pickup_date', filter.date).order('pickup_start');
+  } else {
+    if (filter.status) q = q.eq('status', filter.status);
+    q = q.order('created_at', { ascending: false });
+  }
+  const term = search.trim();
+  if (term) {
+    const digits = term.replace(/\D/g, '');
+    const safe = term.replace(/[%,()]/g, '');
+    const ors = [`code.ilike.%${safe}%`, `customer_name.ilike.%${safe}%`];
+    if (digits.length >= 4) ors.push(`customer_phone.like.%${digits}%`);
+    q = q.or(ors.join(','));
+  }
+  return run(q.limit(100)) as Promise<AdminOrder[]>;
+}
+
+export async function getOrder(id: string): Promise<AdminOrder | null> {
+  return run(db().from('orders').select(ORDER_COLUMNS).eq('id', id).maybeSingle()) as Promise<AdminOrder | null>;
+}
+
+export async function setOrderStatus(id: string, status: OrderStatus): Promise<void> {
+  await run(db().from('orders').update({ status }).eq('id', id));
+}
+
+export async function setPaymentStatus(id: string, payment_status: PaymentStatus): Promise<void> {
+  await run(db().from('orders').update({ payment_status }).eq('id', id));
+}
+
+export interface DashboardData {
+  today: number;
+  awaiting: number;
+  paymentsToCheck: number;
+  lowStock: { id: string; name: string; stock_quantity: number }[];
+}
+
+export async function fetchDashboard(todayISO: string): Promise<DashboardData> {
+  const count = async (q: PromiseLike<{ count: number | null; error: unknown }>) => {
+    const { count: n, error } = await q;
+    if (error) throw error;
+    return n ?? 0;
+  };
+  const head = { count: 'exact' as const, head: true };
+  const [today, awaiting, paymentsToCheck, lowStock] = await Promise.all([
+    count(db().from('orders').select('id', head).eq('pickup_date', todayISO).neq('status', 'cancelled')),
+    count(db().from('orders').select('id', head).eq('status', 'awaiting_confirmation')),
+    count(db().from('orders').select('id', head).eq('payment_status', 'customer_reports_paid').neq('status', 'cancelled')),
+    run(
+      db()
+        .from('products')
+        .select('id, name, stock_quantity')
+        .eq('is_active', true)
+        .eq('track_stock', true)
+        .lte('stock_quantity', 5)
+        .order('stock_quantity'),
+    ),
+  ]);
+  return { today, awaiting, paymentsToCheck, lowStock: lowStock as DashboardData['lowStock'] };
+}
+
+// ---------- Cardápio ----------
+export interface AdminCategory {
+  id: string;
+  name: string;
+  sort_order: number;
+  is_visible: boolean;
+}
+
+export interface AdminProductImage {
+  id: string;
+  storage_path: string;
+  alt_text: string;
+  sort_order: number;
+}
+
+export interface AdminProduct {
+  id: string;
+  category_id: string;
+  name: string;
+  description: string;
+  ingredients: string;
+  price_cents: number;
+  track_stock: boolean;
+  stock_quantity: number;
+  is_active: boolean;
+  sort_order: number;
+  product_images: AdminProductImage[];
+}
+
+export type ProductInput = Omit<AdminProduct, 'id' | 'product_images' | 'stock_quantity'>;
+
+export const listCategories = async () =>
+  run(db().from('categories').select('id, name, sort_order, is_visible').order('sort_order').order('name')) as Promise<
+    AdminCategory[]
+  >;
+
+export const createCategory = async (c: Omit<AdminCategory, 'id'>) =>
+  run(db().from('categories').insert(c).select().single()) as Promise<AdminCategory>;
+
+export const updateCategory = async (id: string, c: Partial<Omit<AdminCategory, 'id'>>) =>
+  void (await run(db().from('categories').update(c).eq('id', id)));
+
+export const deleteCategory = async (id: string) => void (await run(db().from('categories').delete().eq('id', id)));
+
+const PRODUCT_COLUMNS = '*, product_images(id, storage_path, alt_text, sort_order)';
+
+export const listProducts = async () =>
+  run(db().from('products').select(PRODUCT_COLUMNS).order('sort_order').order('name')) as Promise<AdminProduct[]>;
+
+export const getProduct = async (id: string) =>
+  run(db().from('products').select(PRODUCT_COLUMNS).eq('id', id).maybeSingle()) as Promise<AdminProduct | null>;
+
+export async function createProduct(p: ProductInput, initialStock: number): Promise<AdminProduct> {
+  return run(
+    db()
+      .from('products')
+      .insert({ ...p, stock_quantity: initialStock })
+      .select(PRODUCT_COLUMNS)
+      .single(),
+  ) as Promise<AdminProduct>;
+}
+
+export const updateProduct = async (id: string, p: Partial<ProductInput>) =>
+  void (await run(db().from('products').update(p).eq('id', id)));
+
+export async function deleteProduct(product: AdminProduct): Promise<void> {
+  const paths = product.product_images.map((i) => i.storage_path);
+  await run(db().from('products').delete().eq('id', product.id));
+  if (paths.length) await db().storage.from(PRODUCT_IMAGES_BUCKET).remove(paths);
+}
+
+/**
+ * Define o estoque só se ele ainda for o valor que o admin viu. Evita
+ * sobrescrever uma reserva feita por um pedido enquanto a tela estava aberta.
+ * Retorna false se o estoque mudou nesse meio tempo.
+ */
+export async function setStock(id: string, expected: number, next: number): Promise<boolean> {
+  const rows = await run(
+    db().from('products').update({ stock_quantity: next }).eq('id', id).eq('stock_quantity', expected).select('id'),
+  );
+  return (rows as unknown[]).length === 1;
+}
+
+export interface StockMovement {
+  id: number;
+  delta: number;
+  reason: 'order_reserve' | 'order_cancel_release' | 'manual_adjust';
+  created_at: string;
+  order_id: string | null;
+}
+
+export const listStockMovements = async (productId: string) =>
+  run(
+    db()
+      .from('stock_movements')
+      .select('id, delta, reason, created_at, order_id')
+      .eq('product_id', productId)
+      .order('created_at', { ascending: false })
+      .limit(20),
+  ) as Promise<StockMovement[]>;
+
+export function imageUrl(path: string): string {
+  return db().storage.from(PRODUCT_IMAGES_BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+/** Envia as fotos em sequência, depois das existentes (a primeira foto vira capa). */
+export async function uploadProductImages(product: AdminProduct, files: File[], alt: string): Promise<void> {
+  let next = Math.max(-1, ...product.product_images.map((i) => i.sort_order)) + 1;
+  for (const file of files) await uploadOne(product.id, file, alt, next++);
+}
+
+async function uploadOne(productId: string, file: File, alt: string, sortOrder: number): Promise<void> {
+  const blob = await resizeImage(file);
+  const ext = blob.type === 'image/webp' ? 'webp' : blob.type === 'image/png' ? 'png' : 'jpg';
+  const path = `${productId}/${crypto.randomUUID()}.${ext}`;
+  const up = await db().storage.from(PRODUCT_IMAGES_BUCKET).upload(path, blob, {
+    contentType: blob.type || 'image/jpeg',
+    cacheControl: '31536000',
+    upsert: false,
+  });
+  if (up.error) throw up.error;
+  const ins = await db()
+    .from('product_images')
+    .insert({ product_id: productId, storage_path: path, alt_text: alt.trim().slice(0, 200), sort_order: sortOrder });
+  if (ins.error) {
+    await db().storage.from(PRODUCT_IMAGES_BUCKET).remove([path]);
+    throw ins.error;
+  }
+}
+
+export async function deleteProductImage(img: AdminProductImage): Promise<void> {
+  await run(db().from('product_images').delete().eq('id', img.id));
+  await db().storage.from(PRODUCT_IMAGES_BUCKET).remove([img.storage_path]);
+}
+
+export async function makeCover(product: AdminProduct, img: AdminProductImage): Promise<void> {
+  const min = Math.min(...product.product_images.map((i) => i.sort_order));
+  await run(db().from('product_images').update({ sort_order: min - 1 }).eq('id', img.id));
+}
+
+// ---------- Agenda e configurações ----------
+export interface PickupWindow {
+  id: string;
+  weekday: number;
+  start_time: string;
+  end_time: string;
+  capacity_per_slot: number;
+}
+
+export interface Closure {
+  closed_date: string;
+  reason: string | null;
+}
+
+export interface StoreSettings {
+  pix_key_type: PixKeyType | null;
+  pix_key: string | null;
+  pix_receiver_name: string | null;
+  slot_minutes: number;
+  min_lead_minutes: number;
+  max_days_ahead: number;
+}
+
+export const listWindows = async () =>
+  run(db().from('pickup_windows').select('*').order('weekday').order('start_time')) as Promise<PickupWindow[]>;
+
+export const createWindow = async (w: Omit<PickupWindow, 'id'>) => void (await run(db().from('pickup_windows').insert(w)));
+
+export const deleteWindow = async (id: string) => void (await run(db().from('pickup_windows').delete().eq('id', id)));
+
+export const updateWindowCapacity = async (id: string, capacity_per_slot: number) =>
+  void (await run(db().from('pickup_windows').update({ capacity_per_slot }).eq('id', id)));
+
+export const listClosures = async () =>
+  run(
+    db()
+      .from('pickup_closures')
+      .select('*')
+      .gte('closed_date', new Date(Date.now() - 86_400_000).toISOString().slice(0, 10))
+      .order('closed_date'),
+  ) as Promise<Closure[]>;
+
+export const createClosure = async (c: Closure) => void (await run(db().from('pickup_closures').insert(c)));
+
+export const deleteClosure = async (date: string) =>
+  void (await run(db().from('pickup_closures').delete().eq('closed_date', date)));
+
+export const getSettings = async () =>
+  run(
+    db()
+      .from('store_settings')
+      .select('pix_key_type, pix_key, pix_receiver_name, slot_minutes, min_lead_minutes, max_days_ahead')
+      .eq('id', 1)
+      .single(),
+  ) as Promise<StoreSettings>;
+
+export const updateSettings = async (s: Partial<StoreSettings>) =>
+  void (await run(db().from('store_settings').update(s).eq('id', 1)));

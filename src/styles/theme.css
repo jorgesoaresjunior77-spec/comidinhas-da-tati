@@ -1,0 +1,28 @@
+/*
+ * TEMA PROVISÓRIO — valores tirados do protótipo de navegação, não do manual
+ * oficial da marca. Trocar aqui quando a paleta oficial for entregue.
+ */
+:root {
+  --color-primary: #af5b57;
+  --color-primary-strong: #8f4643;
+  --color-accent: #4fbfa8;
+  --color-heading: #6b1f2b;
+  --color-surface-soft: #fbf1c6;
+  --color-bg: #fff8e3;
+  --color-card: #ffffff;
+  --color-text: #45222a;
+  --color-muted: #8a6d69;
+  --color-line: #efe0c4;
+  --color-danger: #c0262d;
+  --color-on-primary: #ffffff;
+
+  --font-body: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-heading: 'Playfair Display', Georgia, serif;
+  --font-brand: 'Yellowtail', 'Playfair Display', cursive;
+
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 26px;
+  --shadow-card: 0 2px 10px rgb(107 31 43 / 0.08);
+  --content-max: 960px;
+}

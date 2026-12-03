@@ -1,0 +1,367 @@
+// Testes das migrations num Postgres embutido (PGlite), com stubs de auth/storage.
+// Cobrem RLS, criação de pedido, idempotência, estoque, agenda e pagamento manual.
+// Limite: PGlite tem uma conexão só, então corridas concorrentes reais
+// (dois clientes ao mesmo tempo) não são exercitadas aqui.
+import { PGlite } from '@electric-sql/pglite'
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { beforeAll, describe, expect, it } from 'vitest'
+
+const root = join(import.meta.dirname, '..')
+const ADMIN = '00000000-0000-4000-8000-000000000001'
+const USER = '00000000-0000-4000-8000-000000000002'
+
+let db: PGlite
+let tomorrow: string
+let catVisible: string
+let catHidden: string
+let pBolo: string // estoque 5, R$ 12,50
+let pTorta: string // sem controle de estoque, R$ 30,00
+let pInativo: string
+let pOculto: string
+
+type Role = 'anon' | 'authenticated'
+
+async function as<T>(role: Role, sub: string | null, fn: () => Promise<T>): Promise<T> {
+  await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [sub ?? ''])
+  await db.exec(`set role ${role}`)
+  try {
+    return await fn()
+  } finally {
+    await db.exec('reset role')
+    await db.query(`select set_config('request.jwt.claim.sub', '', false)`)
+  }
+}
+
+const anon = <T>(fn: () => Promise<T>) => as('anon', null, fn)
+const admin = <T>(fn: () => Promise<T>) => as('authenticated', ADMIN, fn)
+
+interface OrderResult {
+  code: string
+  access_token: string
+  total_cents: number
+  duplicate: boolean
+}
+
+interface OrderInput {
+  key?: string
+  date?: string
+  start?: string
+  method?: 'pix_key' | 'pay_at_pickup'
+  items: { product_id: string; quantity: number; notes?: string }[]
+}
+
+async function createOrder(input: OrderInput): Promise<OrderResult> {
+  const res = await db.query<{ r: OrderResult }>(
+    `select public.create_order($1, $2, $3, $4, $5, $6, $7, $8) as r`,
+    [
+      input.key ?? crypto.randomUUID(),
+      'Cliente Teste',
+      '(11) 91234-5678',
+      null,
+      input.date ?? tomorrow,
+      input.start ?? '12:00',
+      input.method ?? 'pay_at_pickup',
+      JSON.stringify(input.items),
+    ],
+  )
+  return res.rows[0]!.r
+}
+
+async function stockOf(id: string): Promise<number> {
+  const r = await db.query<{ q: number }>('select stock_quantity as q from public.products where id = $1', [id])
+  return r.rows[0]!.q
+}
+
+async function one<T>(sql: string, params: unknown[] = []): Promise<T> {
+  const r = await db.query<T>(sql, params)
+  return r.rows[0]!
+}
+
+beforeAll(async () => {
+  db = new PGlite()
+  await db.exec(readFileSync(join(root, 'tests', 'supabaseStubs.sql'), 'utf8'))
+  const dir = join(root, 'migrations')
+  for (const file of readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) {
+    await db.exec(readFileSync(join(dir, file), 'utf8'))
+  }
+
+  // Dados de teste (fictícios, só para o teste).
+  await db.query(`insert into auth.users (id, email) values ($1, 'admin@teste.local'), ($2, 'user@teste.local')`, [ADMIN, USER])
+  await db.query(`insert into public.admins (user_id) values ($1)`, [ADMIN])
+  ;({ id: catVisible } = await one<{ id: string }>(`insert into public.categories (name) values ('Visível') returning id`))
+  ;({ id: catHidden } = await one<{ id: string }>(`insert into public.categories (name, is_visible) values ('Oculta', false) returning id`))
+  const ins = `insert into public.products (category_id, name, price_cents, track_stock, stock_quantity, is_active)
+               values ($1, $2, $3, $4, $5, $6) returning id`
+  ;({ id: pBolo } = await one<{ id: string }>(ins, [catVisible, 'Bolo teste', 1250, true, 5, true]))
+  ;({ id: pTorta } = await one<{ id: string }>(ins, [catVisible, 'Torta teste', 3000, false, 0, true]))
+  ;({ id: pInativo } = await one<{ id: string }>(ins, [catVisible, 'Inativo teste', 100, false, 0, false]))
+  ;({ id: pOculto } = await one<{ id: string }>(ins, [catHidden, 'Oculto teste', 100, false, 0, true]))
+
+  // Agenda: todos os dias, 08:00–20:00, 2 pedidos por horário de 30 min.
+  await db.exec(`insert into public.pickup_windows (weekday, start_time, end_time, capacity_per_slot)
+                 select d, '08:00', '20:00', 2 from generate_series(0, 6) d`)
+  ;({ d: tomorrow } = await one<{ d: string }>(`select (public.store_now()::date + 1)::text as d`))
+}, 60_000)
+
+describe('RLS e permissões', () => {
+  it('visitante vê só categorias visíveis e produtos ativos', async () => {
+    const cats = await anon(() => db.query<{ name: string }>('select name from public.categories'))
+    expect(cats.rows.map((r) => r.name)).toEqual(['Visível'])
+    const prods = await anon(() => db.query<{ id: string }>('select id from public.products'))
+    const ids = prods.rows.map((r) => r.id)
+    expect(ids).toContain(pBolo)
+    expect(ids).not.toContain(pInativo)
+    expect(ids).not.toContain(pOculto)
+  })
+
+  it('visitante não lê pedidos, configurações nem admins', async () => {
+    for (const t of ['orders', 'order_items', 'store_settings', 'admins', 'stock_movements']) {
+      await expect(anon(() => db.query(`select * from public.${t}`))).rejects.toThrow(/permission denied/)
+    }
+  })
+
+  it('visitante não altera o cardápio nem cria pedido direto na tabela', async () => {
+    await expect(anon(() => db.query(`insert into public.categories (name) values ('x')`))).rejects.toThrow(/permission denied/)
+    await expect(anon(() => db.query(`update public.products set price_cents = 1`))).rejects.toThrow(/permission denied/)
+    await expect(
+      as('authenticated', USER, () =>
+        db.query(`insert into public.orders (code, idempotency_key, customer_name, customer_phone, pickup_date,
+                   pickup_start, pickup_end, payment_method, payment_status, total_cents)
+                   values ('X', gen_random_uuid(), 'Ana', '11912345678', current_date, '10:00', '10:30',
+                   'pay_at_pickup', 'pay_at_pickup', 0)`),
+      ),
+    ).rejects.toThrow(/permission denied/)
+  })
+
+  it('usuário logado que não é admin não vê pedidos nem altera cardápio', async () => {
+    await createOrder({ items: [{ product_id: pTorta, quantity: 1 }], start: '08:00' })
+    const r = await as('authenticated', USER, () => db.query('select * from public.orders'))
+    expect(r.rows).toHaveLength(0)
+    const upd = await as('authenticated', USER, () =>
+      db.query(`update public.products set price_cents = 1 where id = $1 returning id`, [pBolo]),
+    )
+    expect(upd.rows).toHaveLength(0)
+  })
+
+  it('funções internas não são executáveis pelo cliente', async () => {
+    await expect(anon(() => db.query(`select * from public.validate_pickup_slot(current_date, '10:00')`))).rejects.toThrow(
+      /permission denied/,
+    )
+  })
+
+  it('só admin envia fotos ao Storage', async () => {
+    await expect(
+      as('authenticated', USER, () => db.query(`insert into storage.objects (bucket_id, name) values ('product-images', 'a.jpg')`)),
+    ).rejects.toThrow(/row-level security/)
+    const ok = await admin(() =>
+      db.query(`insert into storage.objects (bucket_id, name) values ('product-images', 'b.jpg') returning id`),
+    )
+    expect(ok.rows).toHaveLength(1)
+  })
+})
+
+describe('criação de pedido', () => {
+  it('calcula o total no banco, reserva estoque e guarda o snapshot', async () => {
+    const before = await stockOf(pBolo)
+    const r = await anon(() =>
+      createOrder({ start: '09:00', items: [{ product_id: pBolo, quantity: 2, notes: 'sem açúcar' }, { product_id: pTorta, quantity: 1 }] }),
+    )
+    expect(r.total_cents).toBe(2 * 1250 + 3000)
+    expect(r.code).toMatch(/^[0-9A-F]{6}$/)
+    expect(await stockOf(pBolo)).toBe(before - 2)
+
+    const order = await one<{ customer_phone: string; payment_status: string; status: string }>(
+      'select customer_phone, payment_status, status from public.orders where code = $1',
+      [r.code],
+    )
+    expect(order).toEqual({ customer_phone: '11912345678', payment_status: 'pay_at_pickup', status: 'awaiting_confirmation' })
+
+    // Alterar o preço depois não muda o pedido.
+    await db.query('update public.products set price_cents = 9999 where id = $1', [pBolo])
+    const item = await one<{ unit_price_cents: number; notes: string }>(
+      `select i.unit_price_cents, i.notes from public.order_items i join public.orders o on o.id = i.order_id
+       where o.code = $1 and i.product_id = $2`,
+      [r.code, pBolo],
+    )
+    expect(item).toEqual({ unit_price_cents: 1250, notes: 'sem açúcar' })
+    await db.query('update public.products set price_cents = 1250 where id = $1', [pBolo])
+  })
+
+  it('reenvio com a mesma chave devolve o mesmo pedido sem duplicar', async () => {
+    const key = crypto.randomUUID()
+    const before = await stockOf(pBolo)
+    const a = await anon(() => createOrder({ key, start: '09:30', items: [{ product_id: pBolo, quantity: 1 }] }))
+    const b = await anon(() => createOrder({ key, start: '09:30', items: [{ product_id: pBolo, quantity: 1 }] }))
+    expect(b.code).toBe(a.code)
+    expect(b.duplicate).toBe(true)
+    expect(await stockOf(pBolo)).toBe(before - 1)
+    const n = await one<{ n: number }>('select count(*)::int as n from public.orders where idempotency_key = $1', [key])
+    expect(n.n).toBe(1)
+  })
+
+  it('recusa quantidade acima do estoque sem alterar nada', async () => {
+    const before = await stockOf(pBolo)
+    await expect(
+      anon(() => createOrder({ start: '10:00', items: [{ product_id: pBolo, quantity: before + 1 }] })),
+    ).rejects.toThrow('OUT_OF_STOCK')
+    expect(await stockOf(pBolo)).toBe(before)
+  })
+
+  it('soma itens repetidos antes de checar o estoque', async () => {
+    const s = await stockOf(pBolo)
+    await expect(
+      anon(() =>
+        createOrder({ start: '10:00', items: [{ product_id: pBolo, quantity: s }, { product_id: pBolo, quantity: 1 }] }),
+      ),
+    ).rejects.toThrow('OUT_OF_STOCK')
+  })
+
+  it('recusa produto inativo, de categoria oculta ou inexistente', async () => {
+    for (const id of [pInativo, pOculto, crypto.randomUUID()]) {
+      await expect(anon(() => createOrder({ start: '10:00', items: [{ product_id: id, quantity: 1 }] }))).rejects.toThrow(
+        'PRODUCT_UNAVAILABLE',
+      )
+    }
+  })
+
+  it('recusa carrinho vazio e quantidade inválida', async () => {
+    await expect(anon(() => createOrder({ items: [] }))).rejects.toThrow('INVALID_ITEMS')
+    await expect(anon(() => createOrder({ items: [{ product_id: pTorta, quantity: 0 }] }))).rejects.toThrow('INVALID_ITEMS')
+    await expect(anon(() => createOrder({ items: [{ product_id: pTorta, quantity: 100 }] }))).rejects.toThrow('INVALID_ITEMS')
+  })
+
+  it('Pix só é aceito quando a chave estiver configurada', async () => {
+    await expect(
+      anon(() => createOrder({ start: '10:30', method: 'pix_key', items: [{ product_id: pTorta, quantity: 1 }] })),
+    ).rejects.toThrow('PIX_UNAVAILABLE')
+  })
+})
+
+describe('agenda de retirada', () => {
+  it('bloqueia horário lotado e libera quando um pedido é cancelado', async () => {
+    const a = await anon(() => createOrder({ start: '14:00', items: [{ product_id: pTorta, quantity: 1 }] }))
+    await anon(() => createOrder({ start: '14:00', items: [{ product_id: pTorta, quantity: 1 }] }))
+    await expect(anon(() => createOrder({ start: '14:00', items: [{ product_id: pTorta, quantity: 1 }] }))).rejects.toThrow(
+      'SLOT_FULL',
+    )
+
+    const slots = await anon(() =>
+      db.query<{ start_time: string }>(`select start_time::text from public.get_available_slots($1::date, 1)`, [tomorrow]),
+    )
+    expect(slots.rows.map((s) => s.start_time)).not.toContain('14:00:00')
+    expect(slots.rows.map((s) => s.start_time)).toContain('14:30:00')
+
+    await admin(() => db.query(`update public.orders set status = 'cancelled' where code = $1`, [a.code]))
+    await anon(() => createOrder({ start: '14:00', items: [{ product_id: pTorta, quantity: 1 }] }))
+  })
+
+  it('recusa horário fora da grade, fora do expediente, passado e em data fechada', async () => {
+    const items = [{ product_id: pTorta, quantity: 1 }]
+    await expect(anon(() => createOrder({ start: '12:10', items }))).rejects.toThrow('SLOT_UNAVAILABLE')
+    await expect(anon(() => createOrder({ start: '19:45', items }))).rejects.toThrow('SLOT_UNAVAILABLE')
+    await expect(anon(() => createOrder({ start: '21:00', items }))).rejects.toThrow('SLOT_UNAVAILABLE')
+    const yesterday = (await one<{ d: string }>(`select (public.store_now()::date - 1)::text as d`)).d
+    await expect(anon(() => createOrder({ date: yesterday, items }))).rejects.toThrow('SLOT_OUT_OF_RANGE')
+    const far = (await one<{ d: string }>(`select (public.store_now()::date + 30)::text as d`)).d
+    await expect(anon(() => createOrder({ date: far, items }))).rejects.toThrow('SLOT_OUT_OF_RANGE')
+
+    const closed = (await one<{ d: string }>(`select (public.store_now()::date + 2)::text as d`)).d
+    await admin(() => db.query(`insert into public.pickup_closures (closed_date, reason) values ($1, 'Folga')`, [closed]))
+    await expect(anon(() => createOrder({ date: closed, items }))).rejects.toThrow('SLOT_CLOSED')
+    const slots = await anon(() => db.query(`select * from public.get_available_slots($1::date, 1)`, [closed]))
+    expect(slots.rows).toHaveLength(0)
+  })
+})
+
+describe('pagamento manual', () => {
+  it('"Já fiz o Pix" só sinaliza; quem confirma é o admin', async () => {
+    await admin(() =>
+      db.query(`update public.store_settings set pix_key_type = 'random', pix_key = 'chave-de-teste', pix_receiver_name = 'Teste'`),
+    )
+    const info = await anon(() => one<{ i: { pix_key: string } }>('select public.get_checkout_info() as i'))
+    expect(info.i.pix_key).toBe('chave-de-teste')
+
+    const r = await anon(() => createOrder({ start: '15:00', method: 'pix_key', items: [{ product_id: pTorta, quantity: 1 }] }))
+    const view = await anon(() =>
+      one<{ o: { payment_status: string; items: unknown[] } }>('select public.get_order_public($1, $2) as o', [
+        r.code,
+        r.access_token,
+      ]),
+    )
+    expect(view.o.payment_status).toBe('pending')
+    expect(view.o.items).toHaveLength(1)
+
+    const reported = await anon(() =>
+      one<{ s: string }>('select public.customer_report_pix_paid($1, $2) as s', [r.code, r.access_token]),
+    )
+    expect(reported.s).toBe('customer_reports_paid')
+
+    await admin(() => db.query(`update public.orders set payment_status = 'confirmed' where code = $1`, [r.code]))
+    const o = await one<{ payment_confirmed_by: string; payment_confirmed_at: string | null }>(
+      'select payment_confirmed_by, payment_confirmed_at from public.orders where code = $1',
+      [r.code],
+    )
+    expect(o.payment_confirmed_by).toBe(ADMIN)
+    expect(o.payment_confirmed_at).not.toBeNull()
+
+    // Depois de confirmado, o cliente não volta o status.
+    const again = await anon(() =>
+      one<{ s: string }>('select public.customer_report_pix_paid($1, $2) as s', [r.code, r.access_token]),
+    )
+    expect(again.s).toBe('confirmed')
+  })
+
+  it('código ou token errado não revelam o pedido', async () => {
+    const r = await anon(() => createOrder({ start: '15:30', items: [{ product_id: pTorta, quantity: 1 }] }))
+    const wrong = await anon(() =>
+      one<{ o: unknown }>('select public.get_order_public($1, $2) as o', [r.code, crypto.randomUUID()]),
+    )
+    expect(wrong.o).toBeNull()
+    await expect(
+      anon(() => db.query('select public.customer_report_pix_paid($1, $2)', [r.code, crypto.randomUUID()])),
+    ).rejects.toThrow('ORDER_NOT_FOUND')
+  })
+})
+
+describe('painel: estoque e status', () => {
+  it('cancelamento devolve o estoque reservado uma única vez', async () => {
+    const before = await stockOf(pBolo)
+    const r = await anon(() => createOrder({ start: '16:00', items: [{ product_id: pBolo, quantity: 2 }] }))
+    expect(await stockOf(pBolo)).toBe(before - 2)
+    await admin(() => db.query(`update public.orders set status = 'cancelled' where code = $1`, [r.code]))
+    expect(await stockOf(pBolo)).toBe(before)
+
+    const mv = await db.query<{ reason: string; delta: number }>(
+      `select m.reason::text, m.delta from public.stock_movements m join public.orders o on o.id = m.order_id
+       where o.code = $1 order by m.id`,
+      [r.code],
+    )
+    expect(mv.rows).toEqual([
+      { reason: 'order_reserve', delta: -2 },
+      { reason: 'order_cancel_release', delta: 2 },
+    ])
+  })
+
+  it('pedido cancelado ou concluído não muda de status; total é imutável', async () => {
+    const r = await anon(() => createOrder({ start: '16:30', items: [{ product_id: pTorta, quantity: 1 }] }))
+    await expect(admin(() => db.query(`update public.orders set total_cents = 1 where code = $1`, [r.code]))).rejects.toThrow(
+      'IMMUTABLE_FIELD',
+    )
+    await admin(() => db.query(`update public.orders set status = 'completed' where code = $1`, [r.code]))
+    await expect(
+      admin(() => db.query(`update public.orders set status = 'preparing' where code = $1`, [r.code])),
+    ).rejects.toThrow('ORDER_CLOSED')
+  })
+
+  it('ajuste manual de estoque fica registrado', async () => {
+    const before = await stockOf(pBolo)
+    await admin(() => db.query('update public.products set stock_quantity = stock_quantity + 10 where id = $1', [pBolo]))
+    const m = await one<{ delta: number; reason: string; created_by: string }>(
+      `select delta, reason::text, created_by from public.stock_movements where product_id = $1 order by id desc limit 1`,
+      [pBolo],
+    )
+    expect(m).toEqual({ delta: 10, reason: 'manual_adjust', created_by: ADMIN })
+    expect(await stockOf(pBolo)).toBe(before + 10)
+  })
+})
