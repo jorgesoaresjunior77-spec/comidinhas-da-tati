@@ -9,11 +9,14 @@ export function CartPage() {
 
   if (lines.length === 0) {
     return (
-      <EmptyState icon="🛒" title="Seu carrinho está vazio">
+      <>
+        <h1 className="sr-only">Carrinho</h1>
+        <EmptyState icon="🛒" title="Seu carrinho está vazio">
         <Link to="/cardapio" className="btn">
           Ver cardápio
         </Link>
-      </EmptyState>
+        </EmptyState>
+      </>
     );
   }
 

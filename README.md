@@ -26,7 +26,7 @@ Endereço: https://jorgesoaresjunior77-spec.github.io/comidinhas-da-tati/
 | 5 | Agenda de retirada, capacidade por horário, validação no backend | ✅ todos os dias, 09:00–11:30 e 14:00–18:30, até 3 pedidos a cada 30 min |
 | 6 | Pix por chave copiável + pagamento presencial, conferência manual | ✅ chave de **exemplo**; cadastrar a real em *Painel → Pix* |
 | 7 | Painel: produtos, estoque, pedidos, pagamentos, histórico | ✅ |
-| 8 | Testes integrados, acessibilidade, publicação | 🟡 publicado no GitHub Pages; limite anti-spam ativo |
+| 8 | Testes integrados, acessibilidade, publicação | ✅ publicado; anti-spam; axe-core sem falhas WCAG 2 A/AA nas telas principais |
 
 ## Rodar localmente
 
@@ -84,6 +84,13 @@ Painel (só administradores, carregado sob demanda): `/#/admin` início · `/#/a
 
 O uso de `HashRouter` + `base: './'` faz o build funcionar em qualquer subcaminho do
 GitHub Pages e evita 404 ao recarregar páginas internas.
+
+## Aviso de pedido novo (painel)
+
+Com o painel aberto, a cada 30 s ele confere pedidos novos e avisos de Pix. Ao chegar algo:
+faixa no topo do painel, contador no título da aba, início e lista de pedidos se atualizam e,
+depois de tocar em **Ativar aviso de pedido**, som e notificação do navegador. Não usa serviço
+externo; só funciona com o painel aberto (aba pode ficar em segundo plano).
 
 ## Primeiro uso do painel
 

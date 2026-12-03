@@ -5,6 +5,9 @@ import {
   normalizePixKey,
   orderActions,
   paymentActions,
+  mergeAlerts,
+  advanceMarks,
+  alertTitle,
   validateWindow,
 } from './adminLogic';
 
@@ -56,5 +59,32 @@ describe('utilitários', () => {
   it('erros do banco', () => {
     expect(adminErrorMessage({ code: '23503' })).toMatch(/há itens ligados/);
     expect(adminErrorMessage({ message: 'ORDER_CLOSED', hint: 'Pedido encerrado.' })).toBe('Pedido encerrado.');
+  });
+});
+
+describe('avisos de pedido novo', () => {
+  const a = (id: string, kind: 'order' | 'pix', at: string) => ({ id, code: id.toUpperCase(), customer_name: 'Ana', kind, at });
+
+  it('não repete o mesmo aviso e mantém a ordem', () => {
+    const cur = [a('x1', 'order', '2026-12-03T10:00:00Z')];
+    const next = mergeAlerts(cur, [a('x1', 'order', '2026-12-03T10:00:00Z'), a('x1', 'pix', '2026-12-03T10:05:00Z'), a('x2', 'order', '2026-12-03T10:06:00Z')]);
+    expect(next.map((n) => `${n.kind}:${n.id}`)).toEqual(['order:x1', 'pix:x1', 'order:x2']);
+  });
+
+  it('avança os marcos pelo maior horário de cada tipo', () => {
+    const m = advanceMarks({ orders: '2026-12-03T09:00:00Z', pix: null }, [
+      a('x1', 'order', '2026-12-03T10:00:00Z'),
+      a('x2', 'order', '2026-12-03T09:30:00Z'),
+      a('x3', 'pix', '2026-12-03T11:00:00Z'),
+    ]);
+    expect(m).toEqual({ orders: '2026-12-03T10:00:00Z', pix: '2026-12-03T11:00:00Z' });
+    expect(advanceMarks(m, [])).toEqual(m);
+  });
+
+  it('título em português', () => {
+    expect(alertTitle([a('x1', 'order', 't')])).toBe('1 pedido novo');
+    expect(alertTitle([a('x1', 'order', 't'), a('x2', 'order', 't'), a('x3', 'pix', 't')])).toBe(
+      '2 pedidos novos e 1 Pix para conferir',
+    );
   });
 });

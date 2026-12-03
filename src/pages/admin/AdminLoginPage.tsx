@@ -15,7 +15,7 @@ export function AdminLoginPage() {
 
   if (!isSupabaseConfigured) {
     return (
-      <EmptyState icon="🔐" title="Painel da equipe">
+      <EmptyState icon="🔐" title="Painel da equipe" level={1}>
         <p>Configure o Supabase para habilitar o login de administradores.</p>
       </EmptyState>
     );

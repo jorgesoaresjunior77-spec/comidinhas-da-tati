@@ -7,6 +7,17 @@ export function Layout() {
   return (
     <div className="app-shell">
       <header className="site-header">
+        {/* HashRouter: "#conteudo" mudaria a rota, então o atalho só move o foco. */}
+        <a
+          className="skip-link"
+          href="#/"
+          onClick={(e) => {
+            e.preventDefault();
+            document.getElementById('conteudo')?.focus();
+          }}
+        >
+          Pular para o conteúdo
+        </a>
         <div className="container">
           <Link to="/" className="brand-link" aria-label={`${brand.name} — início`}>
             {brand.logoSrc ? <img src={brand.logoSrc} alt={brand.storeName} width={60} height={59} /> : brand.name}
@@ -22,7 +33,7 @@ export function Layout() {
           </nav>
         </div>
       </header>
-      <main>
+      <main id="conteudo" tabIndex={-1}>
         <div className="container">
           <Outlet />
         </div>

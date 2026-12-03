@@ -37,14 +37,14 @@ export function AdminProductEditPage() {
   const { categories, product } = res.data;
   if (!isNew && !product) {
     return (
-      <EmptyState icon="🔎" title="Produto não encontrado">
+      <EmptyState icon="🔎" title="Produto não encontrado" level={1}>
         <Link to="/admin/cardapio">Voltar ao cardápio</Link>
       </EmptyState>
     );
   }
   if (categories.length === 0) {
     return (
-      <EmptyState icon="📂" title="Crie uma categoria primeiro">
+      <EmptyState icon="📂" title="Crie uma categoria primeiro" level={1}>
         <Link to="/admin/cardapio" className="btn">
           Ir para o cardápio
         </Link>

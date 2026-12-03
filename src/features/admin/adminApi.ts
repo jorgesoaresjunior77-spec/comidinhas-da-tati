@@ -100,6 +100,69 @@ export async function setPaymentStatus(id: string, payment_status: PaymentStatus
   await run(db().from('orders').update({ payment_status }).eq('id', id));
 }
 
+// ---------- Avisos de pedido novo ----------
+export interface ActivityItem {
+  id: string;
+  code: string;
+  customer_name: string;
+  kind: 'order' | 'pix';
+  at: string;
+}
+
+export interface ActivityMarks {
+  orders: string | null; // maior created_at já visto
+  pix: string | null; // maior customer_reported_paid_at já visto
+}
+
+/** Marco inicial: o que já existe não gera aviso. */
+export async function fetchActivityMarks(): Promise<ActivityMarks> {
+  const [o, p] = await Promise.all([
+    run(db().from('orders').select('created_at').order('created_at', { ascending: false }).limit(1)),
+    run(
+      db()
+        .from('orders')
+        .select('customer_reported_paid_at')
+        .not('customer_reported_paid_at', 'is', null)
+        .order('customer_reported_paid_at', { ascending: false })
+        .limit(1),
+    ),
+  ]);
+  return {
+    orders: (o as { created_at: string }[])[0]?.created_at ?? null,
+    pix: (p as { customer_reported_paid_at: string }[])[0]?.customer_reported_paid_at ?? null,
+  };
+}
+
+/** Pedidos criados e Pix avisados depois dos marcos (usa o relógio do banco, não o do aparelho). */
+export async function fetchActivitySince(marks: ActivityMarks): Promise<ActivityItem[]> {
+  let qo = db().from('orders').select('id, code, customer_name, created_at').order('created_at').limit(20);
+  if (marks.orders) qo = qo.gt('created_at', marks.orders);
+  let qp = db()
+    .from('orders')
+    .select('id, code, customer_name, customer_reported_paid_at')
+    .not('customer_reported_paid_at', 'is', null)
+    .order('customer_reported_paid_at')
+    .limit(20);
+  if (marks.pix) qp = qp.gt('customer_reported_paid_at', marks.pix);
+  const [orders, pix] = await Promise.all([run(qo), run(qp)]);
+  return [
+    ...(orders as { id: string; code: string; customer_name: string; created_at: string }[]).map((r) => ({
+      id: r.id,
+      code: r.code,
+      customer_name: r.customer_name,
+      kind: 'order' as const,
+      at: r.created_at,
+    })),
+    ...(pix as { id: string; code: string; customer_name: string; customer_reported_paid_at: string }[]).map((r) => ({
+      id: r.id,
+      code: r.code,
+      customer_name: r.customer_name,
+      kind: 'pix' as const,
+      at: r.customer_reported_paid_at,
+    })),
+  ];
+}
+
 export interface DashboardData {
   today: number;
   awaiting: number;

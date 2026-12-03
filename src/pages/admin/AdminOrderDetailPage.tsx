@@ -19,7 +19,7 @@ export function AdminOrderDetailPage() {
   if (res.status === 'error') return <LoadError onRetry={res.reload} what="o pedido" />;
   if (!res.data) {
     return (
-      <EmptyState icon="🔎" title="Pedido não encontrado">
+      <EmptyState icon="🔎" title="Pedido não encontrado" level={1}>
         <Link to="/admin/pedidos">Voltar aos pedidos</Link>
       </EmptyState>
     );

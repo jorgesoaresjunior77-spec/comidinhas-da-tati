@@ -3,6 +3,7 @@ import { LoadError, Loading } from '../../components/LoadError';
 import { fetchDashboard, getSettings, listCategories, listProducts, listWindows } from '../../features/admin/adminApi';
 import { localISODate } from '../../features/admin/adminLogic';
 import { useAsync } from '../../lib/useAsync';
+import { useOnOrdersChanged } from '../../features/admin/useOrderAlerts';
 
 async function load() {
   const [dash, cats, prods, windows, settings] = await Promise.all([
@@ -26,6 +27,7 @@ async function load() {
 
 export function AdminDashboardPage() {
   const res = useAsync(load, []);
+  useOnOrdersChanged(res.reload);
   if (res.status === 'loading') return <Loading />;
   if (res.status === 'error') return <LoadError onRetry={res.reload} what="o painel" />;
   const { dash, setup } = res.data;

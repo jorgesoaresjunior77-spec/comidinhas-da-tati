@@ -7,6 +7,7 @@ import { localISODate } from '../../features/admin/adminLogic';
 import { formatDay } from '../../features/checkout/checkoutLogic';
 import { formatBRL } from '../../lib/money';
 import { useAsync } from '../../lib/useAsync';
+import { useOnOrdersChanged } from '../../features/admin/useOrderAlerts';
 import { ORDER_STATUSES, ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL, type OrderStatus } from '../../types/domain';
 
 type View = 'abertos' | 'hoje' | 'pix' | 'historico';
@@ -42,6 +43,7 @@ export function AdminOrdersPage() {
     const t = window.setInterval(reload, 60_000);
     return () => window.clearInterval(t);
   }, [reload]);
+  useOnOrdersChanged(reload);
 
   const setView = (v: View) => setParams(v === 'abertos' ? {} : { ver: v });
 

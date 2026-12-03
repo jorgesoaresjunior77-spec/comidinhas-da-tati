@@ -105,3 +105,46 @@ export function validateWindow(start: string, end: string, capacity: number): st
   if (!Number.isInteger(capacity) || capacity < 1 || capacity > 100) return 'Capacidade entre 1 e 100 pedidos.';
   return null;
 }
+
+// ---------- Avisos de pedido novo ----------
+export interface AlertItem {
+  id: string;
+  code: string;
+  customer_name: string;
+  kind: 'order' | 'pix';
+  at: string;
+}
+
+/** Junta avisos novos aos que ainda não foram vistos, sem repetir (mesmo pedido + mesmo tipo). */
+export function mergeAlerts(current: AlertItem[], incoming: AlertItem[]): AlertItem[] {
+  const seen = new Set(current.map((a) => `${a.kind}:${a.id}`));
+  const fresh = incoming.filter((a) => {
+    const k = `${a.kind}:${a.id}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  return [...current, ...fresh];
+}
+
+/** Avança o marco até o maior horário recebido de cada tipo. */
+export function advanceMarks(
+  marks: { orders: string | null; pix: string | null },
+  incoming: AlertItem[],
+): { orders: string | null; pix: string | null } {
+  const max = (cur: string | null, kind: AlertItem['kind']) =>
+    incoming
+      .filter((a) => a.kind === kind)
+      .reduce<string | null>((m, a) => (m === null || Date.parse(a.at) > Date.parse(m) ? a.at : m), cur);
+  return { orders: max(marks.orders, 'order'), pix: max(marks.pix, 'pix') };
+}
+
+/** Texto curto do aviso (título da notificação e faixa do painel). */
+export function alertTitle(items: AlertItem[]): string {
+  const orders = items.filter((a) => a.kind === 'order').length;
+  const pix = items.filter((a) => a.kind === 'pix').length;
+  const parts: string[] = [];
+  if (orders) parts.push(orders === 1 ? '1 pedido novo' : `${orders} pedidos novos`);
+  if (pix) parts.push(pix === 1 ? '1 Pix para conferir' : `${pix} Pix para conferir`);
+  return parts.join(' e ');
+}

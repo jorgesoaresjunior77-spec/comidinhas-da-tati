@@ -47,7 +47,7 @@ export function CheckoutPage() {
     return (
       <>
         <SetupNotice />
-        <EmptyState icon="🕒" title="Pedidos indisponíveis">
+        <EmptyState icon="🕒" title="Pedidos indisponíveis" level={1}>
           <p>O envio de pedidos será liberado quando o sistema estiver conectado.</p>
         </EmptyState>
       </>
@@ -56,7 +56,7 @@ export function CheckoutPage() {
 
   if (lines.length === 0) {
     return (
-      <EmptyState icon="🛒" title="Seu carrinho está vazio">
+      <EmptyState icon="🛒" title="Seu carrinho está vazio" level={1}>
         <Link to="/cardapio" className="btn">
           Ver cardápio
         </Link>

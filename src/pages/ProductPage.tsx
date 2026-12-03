@@ -18,7 +18,7 @@ export function ProductPage() {
   if (res.status === 'error') return <LoadError onRetry={res.reload} what="este item" />;
   if (!res.data) {
     return (
-      <EmptyState icon="🔎" title="Item não encontrado">
+      <EmptyState icon="🔎" title="Item não encontrado" level={1}>
         <p>Ele pode ter saído do cardápio.</p>
         <Link to="/cardapio" className="btn">
           Ver cardápio

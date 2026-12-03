@@ -13,7 +13,7 @@ export function RequireAdmin() {
 
   if (!isSupabaseConfigured) {
     return (
-      <EmptyState icon="🔐" title="Painel da equipe">
+      <EmptyState icon="🔐" title="Painel da equipe" level={1}>
         <p>Configure o Supabase para habilitar o login de administradores.</p>
       </EmptyState>
     );
@@ -30,7 +30,7 @@ export function RequireAdmin() {
   }
   if (!isAdmin) {
     return (
-      <EmptyState icon="⛔" title="Acesso não autorizado">
+      <EmptyState icon="⛔" title="Acesso não autorizado" level={1}>
         <p>Esta conta não tem permissão de administrador.</p>
         <button type="button" className="btn btn-secondary" onClick={() => void signOut()}>
           Sair

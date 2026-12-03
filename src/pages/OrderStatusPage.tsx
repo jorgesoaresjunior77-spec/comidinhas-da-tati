@@ -26,7 +26,7 @@ export function OrderStatusPage() {
   const order = res.data;
   if (!order) {
     return (
-      <EmptyState icon="🔒" title="Pedido não encontrado">
+      <EmptyState icon="🔒" title="Pedido não encontrado" level={1}>
         <p>Abra o pedido pelo link recebido ao finalizar a compra, neste mesmo aparelho.</p>
         <Link to="/cardapio" className="btn btn-secondary">
           Ver cardápio
