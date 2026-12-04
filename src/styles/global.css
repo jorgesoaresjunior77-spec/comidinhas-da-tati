@@ -3393,3 +3393,25 @@ main.is-home {
   height: 90px;
   background: linear-gradient(to bottom, #e8d6c3 0%, rgb(232 214 195 / 0.45) 45%, rgb(255 250 234 / 0) 100%);
 }
+
+/* Imagens preenchem todo o espaço reservado (sem esticar): a foto se ajusta à
+   moldura e só as sobras das bordas ficam de fora, centralizadas. */
+.fit-img > img.fit-img-bg {
+  display: none;
+}
+.fit-img > img.fit-img-fg {
+  object-fit: cover !important;
+  object-position: center !important;
+}
+.category-circle .fit-img > img.fit-img-fg {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* Logo do "foto em breve" sempre inteiro dentro do espaço */
+.placeholder-image img {
+  width: auto;
+  height: auto !important;
+  max-width: 62%;
+  max-height: 84%;
+}
