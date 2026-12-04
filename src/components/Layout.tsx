@@ -4,7 +4,6 @@ import { brand } from '../config/brand';
 import { useAuth } from '../features/auth/AuthContext';
 import { useCart } from '../features/cart/CartContext';
 import { useCustomer } from '../features/customer/CustomerContext';
-import { CustomerSignupPage } from '../pages/CustomerSignupPage';
 import { useAutoUpdate } from '../lib/useAutoUpdate';
 import { LineIcon, WhatsAppIcon } from './LineIcon';
 import { PullToRefresh } from './PullToRefresh';
@@ -15,11 +14,7 @@ export function Layout() {
   const navigate = useNavigate();
   const { profile } = useCustomer();
   const { pathname } = useLocation();
-  // Cliente novo vê primeiro o cadastro rápido (sem senha). Painel, termos e o
-  // acompanhamento de um pedido abrem direto.
-  const needsSignup =
-    !profile && !session && !pathname.startsWith('/admin') && pathname !== '/termos' && !pathname.startsWith('/pedido/');
-  const isHome = pathname === '/' && !needsSignup;
+  const isHome = pathname === '/';
   useAutoUpdate();
   // Cor da barra do navegador no celular: na capa, o tom escuro do alto da foto da Tati
   // (a foto parece começar no topo da tela); nas outras páginas, a cor do cabeçalho.
@@ -79,7 +74,7 @@ export function Layout() {
       </header>
       <main id="conteudo" tabIndex={-1} className={isHome ? 'is-home' : undefined}>
         <div className="container">
-          {needsSignup ? <CustomerSignupPage /> : <Outlet />}
+          <Outlet />
         </div>
       </main>
       <footer className="site-footer">

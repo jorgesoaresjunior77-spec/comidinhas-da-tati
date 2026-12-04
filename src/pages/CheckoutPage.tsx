@@ -17,6 +17,7 @@ import {
   type OrderError,
 } from '../features/checkout/checkoutLogic';
 import { useCustomer } from '../features/customer/CustomerContext';
+import { CustomerSignupPage } from './CustomerSignupPage';
 import { addressLine, formatMobile } from '../features/customer/customerProfile';
 import { orderPath, saveMyOrder } from '../features/orders/myOrders';
 import { isSupabaseConfigured } from '../lib/supabase';
@@ -63,6 +64,9 @@ export function CheckoutPage() {
       </EmptyState>
     );
   }
+
+  // Primeiro pedido neste aparelho: cadastro rápido antes de finalizar.
+  if (!profile) return <CustomerSignupPage />;
 
   if (info.status === 'loading' || slots.status === 'loading') return <Loading label="Carregando horários…" />;
   if (info.status === 'error') return <LoadError onRetry={info.reload} what="as opções de pedido" />;

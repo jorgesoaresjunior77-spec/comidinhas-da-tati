@@ -11,17 +11,15 @@ const privacyNote = (
   </p>
 );
 
-/** Primeira entrada no app: cadastro rápido, sem login. */
+/** Cadastro rápido, sem login, pedido na hora de finalizar o primeiro pedido. */
 export function CustomerSignupPage() {
   return (
     <section className="customer-signup">
       <div className="card customer-card">
         {brand.logoSrc && <img className="customer-logo" src={brand.logoSrc} alt={brand.storeName} />}
-        <h1 className="customer-title">
-          Bem-vindo à <span className="script-accent">{brand.name}</span>
-        </h1>
-        <p className="customer-lead">Para pedir, só precisamos de alguns dados. Na próxima vez, o app já lembra de você.</p>
-        <CustomerForm submitLabel="Entrar no cardápio" footer={privacyNote} />
+        <h1 className="customer-title">Quase lá!</h1>
+        <p className="customer-lead">Para finalizar o pedido, só precisamos de alguns dados. Na próxima vez, o app já lembra de você.</p>
+        <CustomerForm submitLabel="Continuar para o pedido" footer={privacyNote} />
       </div>
     </section>
   );
