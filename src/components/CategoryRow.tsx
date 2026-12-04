@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { FitImage } from './FitImage';
 import { Link } from 'react-router-dom';
 import { brand } from '../config/brand';
 import type { MenuSection } from '../features/catalog/catalogLogic';
@@ -82,7 +83,7 @@ export function CategoryRow({ sections }: { sections: MenuSection[] }) {
             <Link to={`/cardapio?categoria=${s.category.id}`} className="category-item">
               <span className="category-circle">
                 {img ? (
-                  <img src={img} alt="" loading="lazy" />
+                  <FitImage src={img} alt="" />
                 ) : brand.logoSrc ? (
                   <img src={brand.logoSrc} alt="" className="is-logo" />
                 ) : null}

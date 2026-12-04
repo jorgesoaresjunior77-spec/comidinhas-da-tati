@@ -34,6 +34,8 @@ export interface AdminOrder {
   customer_name: string;
   customer_phone: string;
   customer_notes: string | null;
+  customer_cep: string | null;
+  customer_address: string | null;
   pickup_date: string;
   pickup_start: string;
   pickup_end: string;

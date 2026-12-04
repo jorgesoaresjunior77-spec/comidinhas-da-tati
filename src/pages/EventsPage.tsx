@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { WhatsAppIcon } from '../components/LineIcon';
+import { FitImage } from '../components/FitImage';
 import { LoadError, Loading } from '../components/LoadError';
 import { brand } from '../config/brand';
 import { localISODate } from '../features/admin/adminLogic';
 import { createEventRequest, fetchEventInfo, fetchSiteImages, type EventInfo } from '../features/catalog/catalogApi';
 import { fetchCheckoutInfo } from '../features/checkout/checkoutApi';
 import { formatDayLong, validateCustomer } from '../features/checkout/checkoutLogic';
+import { useCustomer } from '../features/customer/CustomerContext';
+import { formatMobile } from '../features/customer/customerProfile';
 import { EventCalendar } from '../features/events/EventCalendar';
 import {
   DAY_STATE_LABEL,
@@ -52,7 +55,7 @@ export function EventsPage() {
     <article className="events-page">
       <header className="hero events-hero">
         {eventCover ? (
-          <img className="hero-img" src={eventCover.url} alt={eventCover.alt} />
+          <FitImage className="hero-img" src={eventCover.url} alt={eventCover.alt} loading="eager" />
         ) : (
           <span className="event-teaser-placeholder hero-img" aria-hidden="true">
             {brand.logoSrc && <img src={brand.logoSrc} alt="" />}
@@ -142,7 +145,7 @@ export function EventsPage() {
             {eventPhotos.map((p, i) => (
               <li key={p.id}>
                 <button type="button" className="gallery-item" onClick={() => setOpen(i)}>
-                  <img src={p.url} alt={p.alt} loading="lazy" />
+                  <FitImage src={p.url} alt={p.alt} />
                 </button>
                 {p.alt && <p className="gallery-caption">{p.alt}</p>}
               </li>
@@ -198,8 +201,9 @@ function EventBooking({ info, date }: { info: EventInfo; date: string | null }) 
   const [guests, setGuests] = useState('');
   const [qty, setQty] = useState<Record<string, number>>({});
   const [payment, setPayment] = useState<EventPayment>('pix');
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
+  const { profile } = useCustomer();
+  const [name, setName] = useState(profile?.name ?? '');
+  const [phone, setPhone] = useState(profile ? formatMobile(profile.phone) : '');
   const [notes, setNotes] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [sending, setSending] = useState(false);

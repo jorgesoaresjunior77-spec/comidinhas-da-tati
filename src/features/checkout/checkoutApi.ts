@@ -33,6 +33,8 @@ export interface CreateOrderParams {
   idempotencyKey: string;
   name: string;
   phone: string;
+  cep: string;
+  address: string;
   notes: string;
   pickupDate: string;
   pickupStart: string; // 'HH:MM'
@@ -57,6 +59,8 @@ export async function createOrder(p: CreateOrderParams): Promise<CreatedOrder> {
     p_pickup_start: p.pickupStart,
     p_payment_method: p.paymentMethod,
     p_items: p.items,
+    p_customer_cep: p.cep,
+    p_customer_address: p.address,
   });
   if (error) throw error;
   return data as CreatedOrder;

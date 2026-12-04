@@ -162,6 +162,11 @@ function OrderDetail({ order, reload }: { order: AdminOrder; reload: () => void 
             <WhatsAppIcon size={18} /> Abrir no WhatsApp
           </a>
         </p>
+        {order.customer_address && (
+          <p>
+            <strong>Endereço:</strong> {order.customer_address}
+          </p>
+        )}
         {order.customer_notes && (
           <p className="notice">
             <strong>Observações:</strong> {order.customer_notes}

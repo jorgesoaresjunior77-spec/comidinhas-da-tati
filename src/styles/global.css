@@ -3162,3 +3162,234 @@ main.is-home {
 .event-request.is-cancelled {
   opacity: 0.6;
 }
+
+/* ---------- Rodada 7 ---------- */
+
+/* Imagens inteiras, sem corte: a foto aparece completa e o espaço que sobra
+   é preenchido pela própria foto, desfocada. */
+.fit-img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--color-surface-soft);
+}
+.fit-img > img.fit-img-bg,
+.fit-img > img.fit-img-fg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.fit-img > img.fit-img-bg {
+  object-fit: cover !important;
+  filter: blur(14px) saturate(1.15);
+  transform: scale(1.2);
+  opacity: 0.6;
+}
+.fit-img > img.fit-img-fg {
+  object-fit: contain !important;
+  object-position: center !important;
+}
+.product-media {
+  position: relative;
+}
+.product-media > .fit-img,
+.event-teaser > .fit-img,
+.events-hero > .fit-img {
+  position: absolute;
+  inset: 0;
+}
+.gallery-item .fit-img {
+  aspect-ratio: 1;
+}
+.gallery-thumbs button .fit-img {
+  width: 100%;
+  height: 100%;
+}
+/* No círculo da categoria, a foto inteira cabe dentro do círculo. */
+.category-circle .fit-img {
+  border-radius: 50%;
+}
+.category-circle .fit-img > img.fit-img-fg {
+  inset: 14%;
+  width: 72%;
+  height: 72%;
+}
+
+/* Sombras mais presentes nos cartões e banners */
+:root {
+  --shadow-card: 0 3px 6px rgb(90 34 32 / 0.1), 0 14px 32px rgb(90 34 32 / 0.22);
+}
+.promo,
+.event-teaser {
+  box-shadow: 0 4px 8px rgb(90 34 32 / 0.14), 0 18px 40px rgb(90 34 32 / 0.28);
+}
+
+/* Borda fina bege, um pouco mais clara que o fundo, no banner e na chamada da festa */
+.promo,
+.event-teaser {
+  border: 3px solid #fffdf6;
+}
+
+/* Logo 10% maior */
+.brand-link img {
+  height: 123px;
+}
+.site-header.is-overlay .brand-link img {
+  height: 119px;
+}
+@media (min-width: 720px) {
+  .brand-link img {
+    height: 154px;
+  }
+  .site-header.is-overlay .brand-link img {
+    height: 150px;
+  }
+}
+
+/* Entrar/Sair 10% menor */
+.site-nav a.nav-exit,
+.nav-exit {
+  font-size: 10.8px;
+  padding: 4.5px 9px;
+  gap: 4px;
+}
+.nav-exit svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* A foto da Tati começa no topo da tela, inclusive embaixo da barra do celular
+   (app instalado), e o cabeçalho desce o necessário para não ficar sob ela. */
+.site-header.is-overlay .container {
+  padding-top: calc(14px + env(safe-area-inset-top, 0px));
+}
+.hero-photo {
+  height: calc(410px + env(safe-area-inset-top, 0px));
+}
+@media (min-width: 720px) {
+  .hero-photo {
+    height: calc(540px + env(safe-area-inset-top, 0px));
+  }
+}
+
+/* Transição da capa para o conteúdo: sem faixa esbranquiçada. A sombra quente
+   segue até perto do fim da foto e se apoia numa sombra suave sobre "Categorias". */
+.hero-photo::after {
+  height: 82%;
+  background: linear-gradient(
+    to bottom,
+    rgb(46 16 15 / 0) 0%,
+    rgb(46 16 15 / 0.4) 38%,
+    rgb(46 16 15 / 0.55) 62%,
+    rgb(90 46 40 / 0.62) 80%,
+    rgb(150 104 88 / 0.62) 91%,
+    var(--color-bg) 100%
+  );
+}
+.hero-full {
+  position: relative;
+  margin-bottom: 4px;
+}
+.hero-full::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  top: 100%;
+  height: 56px;
+  background: linear-gradient(to bottom, rgb(90 34 32 / 0.16), rgb(90 34 32 / 0));
+  pointer-events: none;
+}
+.home-categories {
+  position: relative;
+}
+
+/* Cadastro do cliente (sem senha) */
+.customer-signup {
+  max-width: 520px;
+  margin: 8px auto 24px;
+}
+.customer-card {
+  text-align: left;
+}
+.customer-logo {
+  display: block;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  margin: 0 auto 10px;
+  box-shadow: var(--shadow-card);
+}
+.customer-title {
+  font-size: 26px;
+  text-align: center;
+  margin: 0 0 6px;
+}
+.customer-lead {
+  text-align: center;
+  color: var(--color-muted);
+  margin: 0 0 18px;
+}
+.customer-row {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+.customer-row .uf-input {
+  text-transform: uppercase;
+}
+.customer-row:last-of-type {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+}
+.customer-privacy {
+  text-align: center;
+}
+.customer-forget {
+  display: block;
+  margin: 14px auto 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+}
+.customer-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px 16px;
+  margin-bottom: 14px;
+}
+.customer-summary p {
+  margin: 0;
+  line-height: 1.5;
+}
+.footer-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+/* Emenda sem linha: a foto termina no mesmo tom areia em que a sombra começa,
+   e a sombra se desfaz no fundo da página logo abaixo. */
+.hero-photo::after {
+  background: linear-gradient(
+    to bottom,
+    rgb(46 16 15 / 0) 0%,
+    rgb(46 16 15 / 0.4) 38%,
+    rgb(46 16 15 / 0.55) 62%,
+    rgb(90 46 40 / 0.6) 80%,
+    rgb(170 128 110 / 0.75) 92%,
+    #e8d6c3 100%
+  );
+}
+.hero-full::after {
+  height: 90px;
+  background: linear-gradient(to bottom, #e8d6c3 0%, rgb(232 214 195 / 0.45) 45%, rgb(255 250 234 / 0) 100%);
+}

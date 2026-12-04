@@ -103,6 +103,8 @@ const KIND_BY_CODE: Record<string, OrderErrorKind> = {
   INVALID_ITEMS: 'item',
   INVALID_NAME: 'customer',
   INVALID_PHONE: 'customer',
+  INVALID_CEP: 'customer',
+  INVALID_ADDRESS: 'customer',
   INVALID_NOTES: 'customer',
   INVALID_PAYMENT: 'payment',
   PIX_UNAVAILABLE: 'payment',

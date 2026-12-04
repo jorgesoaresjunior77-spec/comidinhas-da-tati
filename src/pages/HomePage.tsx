@@ -1,10 +1,13 @@
 import { Link } from 'react-router-dom';
 import { brand } from '../config/brand';
 import { LineIcon, WhatsAppIcon, type LineIconName } from '../components/LineIcon';
+import { FitImage } from '../components/FitImage';
 import { CategoryRow } from '../components/CategoryRow';
 import { PromoBanner } from '../components/PromoBanner';
 import { SetupNotice } from '../components/SetupNotice';
 import { useAuth } from '../features/auth/AuthContext';
+import { useCustomer } from '../features/customer/CustomerContext';
+import { firstName } from '../features/customer/customerProfile';
 import { fetchBestSellers, fetchMenu, fetchSiteImages, type Menu, type SiteImage } from '../features/catalog/catalogApi';
 import { groupMenu } from '../features/catalog/catalogLogic';
 import { ProductCard } from '../features/catalog/ProductCard';
@@ -68,7 +71,7 @@ function EventTeaser({ cover }: { cover: SiteImage | null }) {
   return (
     <Link to="/eventos" className="event-teaser" aria-labelledby="eventos-titulo">
       {cover ? (
-        <img src={cover.url} alt="" loading="lazy" />
+        <FitImage src={cover.url} alt="" className="event-teaser-img" />
       ) : (
         <span className="event-teaser-placeholder" aria-hidden="true">
           {brand.logoSrc && <img src={brand.logoSrc} alt="" />}
@@ -133,6 +136,7 @@ export function HomePage() {
   const site = useAsync(fetchSiteImages, []);
   const menu = useAsync(fetchMenu, []);
   const { isAdmin } = useAuth();
+  const { profile } = useCustomer();
   const banners = site.status === 'success' ? site.data.banners : [];
   // Enquanto carrega, usa a última capa vista neste aparelho (ou a padrão): a tela não começa vazia.
   if (site.status === 'success') {
@@ -162,7 +166,7 @@ export function HomePage() {
           <Seal />
         </div>
         <div className="hero-copy">
-          <p className="overline">{brand.overline}</p>
+          <p className="overline">{profile ? `Olá, ${firstName(profile)}!` : brand.overline}</p>
           <h1 id="hero-title" className="hero-title">
             {brand.name}
           </h1>

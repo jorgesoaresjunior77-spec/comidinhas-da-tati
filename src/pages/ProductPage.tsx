@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { FitImage } from '../components/FitImage';
 import { Link, useParams } from 'react-router-dom';
 import { PriceTag } from '../components/PriceTag';
 import { EmptyState } from '../components/EmptyState';
@@ -73,7 +74,7 @@ function ProductDetail({ product, categoryName }: { product: Product; categoryNa
       <div className="product-detail-grid">
         <div className="gallery">
           <div className="gallery-main">
-            {image ? <img src={image.url} alt={image.alt} /> : <PlaceholderImage label="Foto em breve" />}
+            {image ? <FitImage src={image.url} alt={image.alt} loading="eager" /> : <PlaceholderImage label="Foto em breve" />}
           </div>
           {product.images.length > 1 && (
             <div className="gallery-thumbs">
@@ -85,7 +86,7 @@ function ProductDetail({ product, categoryName }: { product: Product; categoryNa
                   aria-pressed={i === imageIndex}
                   onClick={() => setImageIndex(i)}
                 >
-                  <img src={img.url} alt="" />
+                  <FitImage src={img.url} alt="" />
                 </button>
               ))}
             </div>

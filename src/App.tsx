@@ -13,6 +13,7 @@ import { RequireAdmin } from './features/auth/RequireAdmin';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { EventsPage } from './pages/EventsPage';
 import { TermsPage } from './pages/TermsPage';
+import { MyDataPage } from './pages/CustomerSignupPage';
 
 // O painel é carregado sob demanda: clientes não baixam esse código.
 const named = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) =>
@@ -37,6 +38,7 @@ export function App() {
         <Route path="cardapio" element={<MenuPage />} />
         <Route path="eventos" element={<EventsPage />} />
         <Route path="termos" element={<TermsPage />} />
+        <Route path="meus-dados" element={<MyDataPage />} />
         <Route path="produto/:productId" element={<ProductPage />} />
         <Route path="carrinho" element={<CartPage />} />
         <Route path="finalizar" element={<CheckoutPage />} />

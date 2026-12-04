@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { FitImage } from './FitImage';
 import type { SiteImage } from '../features/catalog/catalogApi';
 
 const INTERVAL_MS = 10_000;
@@ -60,7 +61,7 @@ export function PromoBanner({ banners }: { banners: SiteImage[] }) {
     >
       <div className="promo-track" ref={track}>
         {banners.map((b, i) => {
-          const img = <img src={b.url} alt={b.alt} loading={i === 0 ? 'eager' : 'lazy'} draggable={false} />;
+          const img = <FitImage src={b.url} alt={b.alt} loading={i === 0 ? 'eager' : 'lazy'} draggable={false} />;
           return (
             <div
               key={b.id}

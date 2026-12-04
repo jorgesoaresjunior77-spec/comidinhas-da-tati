@@ -700,3 +700,44 @@ describe('reserva do espaço', () => {
     expect(vis.rows.length).toBe(2)
   })
 })
+
+describe('cadastro do cliente: endereço no pedido', () => {
+  const call = (key: string, cep: string | null, address: string | null) =>
+    anon(() =>
+      db.query<{ r: OrderResult }>(
+        `select public.create_order($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) as r`,
+        [
+          key,
+          'Cliente Teste',
+          `(11) 9${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`,
+          null,
+          tomorrow,
+          '12:00',
+          'pay_at_pickup',
+          JSON.stringify([{ product_id: pTorta, quantity: 1 }]),
+          cep,
+          address,
+        ],
+      ),
+    )
+
+  it('guarda CEP e endereço junto com o pedido; reenvio não duplica', async () => {
+    const key = crypto.randomUUID()
+    const { rows } = await call(key, '95900-000', '  Rua das Flores,   120 — Centro, Lajeado/RS  ')
+    const o = await one<{ customer_cep: string; customer_address: string; total_cents: number }>(
+      'select customer_cep, customer_address, total_cents from public.orders where code = $1',
+      [rows[0]!.r.code],
+    )
+    expect(o).toEqual({ customer_cep: '95900000', customer_address: 'Rua das Flores, 120 — Centro, Lajeado/RS', total_cents: 3000 })
+    const again = await call(key, '95900-000', 'Rua das Flores, 120 — Centro, Lajeado/RS')
+    expect(again.rows[0]!.r.duplicate).toBe(true)
+  })
+
+  it('recusa CEP ou endereço inválido sem criar pedido', async () => {
+    const before = await one<{ n: number }>('select count(*)::int as n from public.orders')
+    await expect(call(crypto.randomUUID(), '123', 'Rua das Flores, 120')).rejects.toThrow('INVALID_CEP')
+    await expect(call(crypto.randomUUID(), '95900000', ' ')).rejects.toThrow('INVALID_ADDRESS')
+    const after = await one<{ n: number }>('select count(*)::int as n from public.orders')
+    expect(after.n).toBe(before.n)
+  })
+})

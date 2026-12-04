@@ -49,8 +49,13 @@ export function TermsPage() {
       <h2>5. Dados pessoais (LGPD)</h2>
       <ul>
         <li>
-          Coletamos só o necessário para o pedido: nome, telefone/WhatsApp, observações que você escrever, itens, horário
+          Coletamos só o necessário para o pedido: nome completo, celular/WhatsApp, endereço com CEP, observações que você escrever, itens, horário
           de retirada e, se você enviar, a imagem do comprovante do Pix.
+        </li>
+        <li>
+          Não há senha: seu cadastro fica guardado neste aparelho para preencher os próximos pedidos. Você pode corrigir
+          ou apagar em “Meus dados”, no rodapé. Ao digitar o CEP, o app consulta o serviço público ViaCEP só para
+          preencher a rua, o bairro e a cidade.
         </li>
         <li>
           Usamos esses dados apenas para preparar, cobrar e entregar o seu pedido e para falar com você sobre ele. Não

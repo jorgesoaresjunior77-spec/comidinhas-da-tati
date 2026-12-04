@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { FitImage } from '../../components/FitImage';
 import { PlaceholderImage } from '../../components/PlaceholderImage';
 import { PriceTag } from '../../components/PriceTag';
 import type { Product } from '../../types/domain';
@@ -27,7 +28,7 @@ export function ProductCard({ product, layout = 'row' }: { product: Product; lay
   return (
     <article className={`product-card${layout === 'tall' ? ' product-card--tall' : ''}${av.soldOut ? ' is-sold-out' : ''}`}>
       <Link to={href} className="product-media" tabIndex={-1} aria-hidden="true">
-        {cover ? <img src={cover.url} alt="" loading="lazy" /> : <PlaceholderImage label="Foto em breve" />}
+        {cover ? <FitImage src={cover.url} alt="" /> : <PlaceholderImage label="Foto em breve" />}
       </Link>
       <div className="product-body">
         <h3>

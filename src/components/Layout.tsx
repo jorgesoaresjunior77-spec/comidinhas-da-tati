@@ -1,7 +1,10 @@
+import { useEffect } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { brand } from '../config/brand';
 import { useAuth } from '../features/auth/AuthContext';
 import { useCart } from '../features/cart/CartContext';
+import { useCustomer } from '../features/customer/CustomerContext';
+import { CustomerSignupPage } from '../pages/CustomerSignupPage';
 import { useAutoUpdate } from '../lib/useAutoUpdate';
 import { LineIcon, WhatsAppIcon } from './LineIcon';
 import { PullToRefresh } from './PullToRefresh';
@@ -10,8 +13,19 @@ export function Layout() {
   const { itemCount } = useCart();
   const { session, isAdmin, signOut } = useAuth();
   const navigate = useNavigate();
-  const isHome = useLocation().pathname === '/';
+  const { profile } = useCustomer();
+  const { pathname } = useLocation();
+  // Cliente novo vê primeiro o cadastro rápido (sem senha). Painel, termos e o
+  // acompanhamento de um pedido abrem direto.
+  const needsSignup =
+    !profile && !session && !pathname.startsWith('/admin') && pathname !== '/termos' && !pathname.startsWith('/pedido/');
+  const isHome = pathname === '/' && !needsSignup;
   useAutoUpdate();
+  // Cor da barra do navegador no celular: na capa, o tom escuro do alto da foto da Tati
+  // (a foto parece começar no topo da tela); nas outras páginas, a cor do cabeçalho.
+  useEffect(() => {
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isHome ? '#2e1f1c' : '#a65f59');
+  }, [isHome]);
   return (
     <div className="app-shell">
       <PullToRefresh />
@@ -52,7 +66,7 @@ export function Layout() {
                   void signOut().then(() => navigate('/'));
                 }}
               >
-                <LineIcon name="logout" size={16} />
+                <LineIcon name="logout" size={14} />
                 Sair
               </button>
             ) : (
@@ -65,7 +79,7 @@ export function Layout() {
       </header>
       <main id="conteudo" tabIndex={-1} className={isHome ? 'is-home' : undefined}>
         <div className="container">
-          <Outlet />
+          {needsSignup ? <CustomerSignupPage /> : <Outlet />}
         </div>
       </main>
       <footer className="site-footer">
@@ -101,7 +115,10 @@ export function Layout() {
           </ul>
         </div>
         <div className="container footer-legal">
-          <Link to="/termos">Termos de uso e privacidade</Link>
+          <span className="footer-links">
+            {profile && <Link to="/meus-dados">Meus dados</Link>}
+            <Link to="/termos">Termos de uso e privacidade</Link>
+          </span>
           <span>
             App feito por <strong>Aura Lab</strong>
           </span>

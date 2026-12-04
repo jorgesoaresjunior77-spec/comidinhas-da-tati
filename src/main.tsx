@@ -4,6 +4,7 @@ import { HashRouter } from 'react-router-dom';
 import { App } from './App';
 import { CartProvider } from './features/cart/CartContext';
 import { AuthProvider } from './features/auth/AuthContext';
+import { CustomerProvider } from './features/customer/CustomerContext';
 import './styles/theme.css';
 import './styles/global.css';
 
@@ -13,9 +14,11 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <HashRouter>
       <AuthProvider>
-        <CartProvider>
-          <App />
-        </CartProvider>
+        <CustomerProvider>
+          <CartProvider>
+            <App />
+          </CartProvider>
+        </CustomerProvider>
       </AuthProvider>
     </HashRouter>
   </StrictMode>,

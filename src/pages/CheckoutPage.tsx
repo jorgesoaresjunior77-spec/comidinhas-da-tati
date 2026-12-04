@@ -8,7 +8,6 @@ import { lineTotal } from '../features/cart/cartLogic';
 import { createOrder, fetchCheckoutInfo, fetchSlots } from '../features/checkout/checkoutApi';
 import {
   formatDay,
-  formatPhone,
   groupSlots,
   mapOrderError,
   shouldKeepIdempotencyKey,
@@ -17,6 +16,8 @@ import {
   type CustomerErrors,
   type OrderError,
 } from '../features/checkout/checkoutLogic';
+import { useCustomer } from '../features/customer/CustomerContext';
+import { addressLine, formatMobile } from '../features/customer/customerProfile';
 import { orderPath, saveMyOrder } from '../features/orders/myOrders';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { formatBRL } from '../lib/money';
@@ -29,8 +30,7 @@ export function CheckoutPage() {
   const info = useAsync(fetchCheckoutInfo, []);
   const slots = useAsync(fetchSlots, []);
 
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
+  const { profile } = useCustomer();
   const [notes, setNotes] = useState('');
   const [day, setDay] = useState<string | null>(null);
   const [start, setStart] = useState<string | null>(null);
@@ -77,7 +77,11 @@ export function CheckoutPage() {
     if (inFlight.current) return;
     setOrderError(null);
 
-    const errs = validateCustomer({ name, phone, notes });
+    if (!profile) {
+      navigate('/meus-dados?voltar=finalizar');
+      return;
+    }
+    const errs = validateCustomer({ name: profile.name, phone: profile.phone, notes });
     setFieldErrors(errs);
     const slotMissing = !selectedDay || !start;
     setSlotError(slotMissing ? 'Escolha um horário de retirada.' : null);
@@ -92,8 +96,10 @@ export function CheckoutPage() {
     try {
       const created = await createOrder({
         idempotencyKey: idempotencyKey.current,
-        name: name.trim(),
-        phone,
+        name: profile.name,
+        phone: profile.phone,
+        cep: profile.cep,
+        address: addressLine(profile),
         notes: notes.trim(),
         pickupDate: selectedDay.date,
         pickupStart: start,
@@ -146,46 +152,29 @@ export function CheckoutPage() {
 
       <section className="card" aria-labelledby="dados">
         <h2 id="dados">Seus dados</h2>
-        <label className="field">
-          <span>Nome</span>
-          <input
-            autoComplete="name"
-            value={name}
-            maxLength={80}
-            aria-invalid={fieldErrors.name ? true : undefined}
-            aria-describedby={fieldErrors.name ? 'err-name' : undefined}
-            onChange={(e) => {
-              setName(e.target.value);
-              if (fieldErrors.name) setFieldErrors((f) => ({ ...f, name: undefined }));
-            }}
-          />
-          {fieldErrors.name && (
-            <small id="err-name" className="field-error">
-              {fieldErrors.name}
-            </small>
-          )}
-        </label>
-        <label className="field">
-          <span>Telefone / WhatsApp</span>
-          <input
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel-national"
-            placeholder="(00) 00000-0000"
-            value={phone}
-            aria-invalid={fieldErrors.phone ? true : undefined}
-            aria-describedby={fieldErrors.phone ? 'err-phone' : undefined}
-            onChange={(e) => {
-              setPhone(formatPhone(e.target.value));
-              if (fieldErrors.phone) setFieldErrors((f) => ({ ...f, phone: undefined }));
-            }}
-          />
-          {fieldErrors.phone && (
-            <small id="err-phone" className="field-error">
-              {fieldErrors.phone}
-            </small>
-          )}
-        </label>
+        {profile ? (
+          <div className="customer-summary">
+            <p>
+              <strong>{profile.name}</strong>
+              <br />
+              {formatMobile(profile.phone)}
+              <br />
+              {addressLine(profile)}
+            </p>
+            <Link to="/meus-dados?voltar=finalizar" className="small-link">
+              Alterar meus dados
+            </Link>
+          </div>
+        ) : (
+          <p className="notice">
+            Antes de enviar, <Link to="/meus-dados?voltar=finalizar">preencha seus dados</Link>.
+          </p>
+        )}
+        {(fieldErrors.name || fieldErrors.phone) && (
+          <p className="field-error" role="alert">
+            {fieldErrors.name ?? fieldErrors.phone} <Link to="/meus-dados?voltar=finalizar">Corrigir</Link>
+          </p>
+        )}
         <label className="field">
           <span>Observações gerais (opcional)</span>
           <textarea
